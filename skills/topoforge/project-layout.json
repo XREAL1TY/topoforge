@@ -1,0 +1,37 @@
+{
+  "directory": "topoforge",
+  "output": "outputs",
+  "cache": "cache/render",
+  "scratch": "tmp",
+  "adapter": "qgis/dem_white_model.py",
+  "data": "data",
+  "projectEnvironment": {
+    "MPLCONFIGDIR": "cache/matplotlib",
+    "GDAL_PAM_PROXY_DIR": "cache/gdal-pam",
+    "PROJ_USER_WRITABLE_DIRECTORY": "cache/proj",
+    "BLENDER_USER_RESOURCES": "cache/blender",
+    "BLENDER_USER_CONFIG": "cache/blender/config",
+    "BLENDER_USER_DATAFILES": "cache/blender/datafiles",
+    "BLENDER_USER_SCRIPTS": "cache/blender/scripts",
+    "BLENDER_USER_EXTENSIONS": "cache/blender/extensions",
+    "XDG_CACHE_HOME": "cache/xdg/cache",
+    "XDG_CONFIG_HOME": "cache/xdg/config",
+    "XDG_DATA_HOME": "cache/xdg/data",
+    "XDG_STATE_HOME": "cache/xdg/state",
+    "CPL_TMPDIR": "tmp",
+    "TMPDIR": "tmp",
+    "TMP": "tmp",
+    "TEMP": "tmp"
+  },
+  "dependencies": {
+    "directory": ".runtime",
+    "python": "3.12",
+    "environment": {
+      "UV_PROJECT_ENVIRONMENT": "venvs/py{python}-{lock}",
+      "UV_CACHE_DIR": "uv-cache",
+      "UV_PYTHON_INSTALL_DIR": "python",
+      "UV_PYTHON_BIN_DIR": "bin",
+      "UV_PYTHON_CACHE_DIR": "python-cache"
+    }
+  }
+}

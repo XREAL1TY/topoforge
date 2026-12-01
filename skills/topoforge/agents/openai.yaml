@@ -1,0 +1,4 @@
+interface:
+  display_name: "TopoForge"
+  short_description: "Map elevation data with shaded relief, colors and Blender"
+  default_prompt: "Use $topoforge to render my elevation GeoTIFF for QGIS and export both a clean map and an English-annotated map."

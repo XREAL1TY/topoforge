@@ -1,0 +1,17 @@
+[project]
+name = "topoforge"
+version = "0.1.0"
+description = "Project-local terrain mapping runtime for the TopoForge agent skill"
+requires-python = ">=3.11,<3.15"
+dependencies = [
+    "numpy>=1.26,<3",
+    "rasterio>=1.4,<2",
+    "pyproj>=3.6,<4",
+    "pillow>=10.1,<13",
+    "filelock>=3.13,<4",
+    "matplotlib>=3.8,<4",
+    "fonttools>=4.22,<5",
+]
+
+[tool.uv]
+package = false
