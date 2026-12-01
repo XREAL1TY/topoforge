@@ -1,0 +1,12 @@
+{
+  "title_en": "Ravenna, c. 100 CE",
+  "target_crs": "source",
+  "z_factor": 3,
+  "palette": "#F6F3E9,#E9EBD9,#BDD0AD,#91AD96",
+  "color_range": [-8, 120],
+  "water_mask": "ravenna-roman-water.tif",
+  "water_color": "#88C7DC",
+  "plain_slope": 0.03,
+  "plain_radius": 500,
+  "png_long_edge": 1000
+}

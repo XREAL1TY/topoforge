@@ -337,6 +337,24 @@ class ReliefTests(unittest.TestCase):
         self.assertNotEqual(invalid.returncode, 0)
         self.assertEqual(len(list(self.out.glob("white-model-*"))), 2)
 
+    def test_roman_example_keeps_period_water_and_marsh_distinct(self):
+        data = PROJECT / "examples/ravenna-roman"
+        self.source = data / "ravenna-roman-50m.tif"
+        preset = data / "water.json"
+        self.assertTrue((data / json.loads(preset.read_text())["water_mask"]).is_file())
+        result = self.render("--config", preset)
+        edition = Path(result["directory"])
+        spec = json.loads((edition / "manifest.json").read_text())["color"]["water_plains"]
+        self.assertEqual(spec["provider"], "local")
+        # Abballe's layers place these sites on a river, in a lagoon, in a marsh, and on unmarked low ground.
+        sites = [(733975, 4912275), (749575, 4921675), (741925, 4923825), (746925, 4924375)]
+        with rio.open(self.source) as dem, rio.open(edition / result["water_mask"]) as water:
+            self.assertEqual(dem.crs.to_epsg(), 25832)
+            self.assertEqual((water.crs, water.transform, water.shape), (dem.crs, dem.transform, dem.shape))
+            self.assertEqual(water.nodata, 255)
+            self.assertEqual([int(sample[0]) for sample in water.sample(sites)], [1, 1, 255, 0])
+            self.assertLess(next(dem.sample([sites[-1]]))[0], 0)
+
     def test_native_resolution_fixtures_render_offline(self):
         data = PROJECT / "examples/yosemite"
         hashes = {}
