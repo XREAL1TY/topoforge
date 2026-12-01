@@ -4,7 +4,7 @@
 
 TopoForge 是一个 Agent Skill，可将本地 DEM 或保存的 Blender 地形转为带坐标的地图。默认生成纯图和带英文标注的 PNG，也支持 SVG、PDF、可编辑的 Blender 网格，以及独立的水体或阴影图层。
 
-[安装](#用-vercel-skills-安装) · [在用户项目中运行](#在用户项目中运行) · [制图参数](skills/topoforge/references/map-settings.zh-CN.md) · [Blender](skills/topoforge/references/blender.zh-CN.md) · [DEM 下载资源](#dem-下载资源)
+[安装](#用-vercel-skills-安装) · [在用户项目中运行](#在用户项目中运行) · [水体设色样例](#水体设色样例) · [制图参数](skills/topoforge/references/map-settings.zh-CN.md) · [Blender](skills/topoforge/references/blender.zh-CN.md) · [DEM 下载资源](#dem-下载资源)
 
 ![带英文底栏的黄河壶口地形白模](docs/images/hukou.png)
 
@@ -84,6 +84,29 @@ node "$HOME/.agents/skills/topoforge/scripts/topoforge.mjs" render "topoforge/da
 
 ![壶口地形的四种配色](docs/images/colors.png)
 
+## 水体设色样例
+
+| [罗马时期的拉文纳，约公元 100 年](examples/ravenna-roman/SOURCE.zh-CN.md) | [现代优胜美地谷](examples/yosemite/SOURCE.zh-CN.md) |
+| --- | --- |
+| ![罗马时期重建的河道与潟湖分布在拉文纳平原上](docs/images/ravenna-roman-water.png) | ![默塞德河的部分河段在谷底呈浅蓝色](docs/images/yosemite-water.png) |
+| 50 米考古重建地形上，蓝色勾勒出罗马时期的河道和潟湖。 | USGS 10 米地形上，蓝色表示 ESA WorldCover 在 2021 年识别的永久水体。[对比 10、30、90 米效果](docs/images/yosemite-water-grids.png) |
+
+两组样例都随附本地水体掩膜。准备好共享环境后，在仓库根目录任选一条命令即可离线出图。
+
+```bash
+node skills/topoforge/scripts/topoforge.mjs render examples/ravenna-roman/ravenna-roman-50m.tif --config examples/ravenna-roman/water.json
+node skills/topoforge/scripts/topoforge.mjs render examples/yosemite/yosemite-10m.tif --config examples/yosemite/water.json
+```
+
+<details>
+<summary>查看中国和奥地利的水体设色图</summary>
+
+| [黄河壶口](docs/images/hukou-water.png) | [大别山东部与长江平原](docs/images/dabie.png) | [萨尔茨卡默古特湖区](docs/images/water-plains.png) |
+| --- | --- | --- |
+| <img src="docs/images/hukou-water.png" height="160" alt="黄河河道以浅蓝色穿过壶口峡谷"> | <img src="docs/images/dabie.png" height="160" alt="长江平原上的河流与湖泊"> | <img src="docs/images/water-plains.png" height="160" alt="阿尔卑斯山麓湖区水体设色前后对照"> |
+
+</details>
+
 ## 渲染原理
 
 Agent 根据需求选择参数。程序读取真实高程，应用掩膜、比例、偏移与高程单位，再投影到米制网格。相邻高程和地面距离决定坡向与坡度，太阳方向决定亮度。分块计算时每块边缘多读一圈像元，随后拼接为带坐标的栅格。水体使用独立的水体分类，平原按未夸张的局部坡度和周围起伏混色。
@@ -101,7 +124,8 @@ node "$HOME/.agents/skills/topoforge/scripts/topoforge.mjs" qgis-script
 | 位置 | 用途 |
 | --- | --- |
 | `skills/topoforge/` | 唯一安装包。`scripts/` 存放启动入口，`src/topoforge/` 存放引擎，`integrations/` 存放 Blender 和 QGIS 适配器，另含只读资源、指南和 uv 依赖声明 |
-| `examples/yosemite/` | 一套可离线运行的示例，含原生 10、30、90 米 DEM、校验值和对照图 |
+| `examples/yosemite/` | 标称 10、30、90 米的三份现代 DEM、2021 年水体掩膜、渲染配置和校验值 |
+| `examples/ravenna-roman/` | 约公元 100 年的地形重建、水体掩膜、渲染配置和校验值 |
 | `docs/images/` | 轻量预览图，署名见资料说明 |
 | `tools/`、`tests/` | 开发检查、可选大数据准备脚本和回归测试 |
 
@@ -112,7 +136,7 @@ node skills/topoforge/scripts/topoforge.mjs render examples/yosemite/yosemite-10
 python3 -B tools/check.py
 ```
 
-[离线数据来源与许可](examples/yosemite/SOURCE.zh-CN.md) · [大范围湖区设色对照](docs/images/water-plains.png) · [大别山与长江平原](docs/images/dabie.png) · [预览图署名](docs/image-sources.zh-CN.md) · [项目维护说明](AGENTS.zh-CN.md)
+[预览图署名](docs/image-sources.zh-CN.md) · [项目维护说明](AGENTS.zh-CN.md)
 
 ## DEM 下载资源
 
@@ -149,6 +173,6 @@ python3 -B tools/check.py
 
 TopoForge 的代码和项目文档采用 MIT 许可。示例 DEM 与衍生地图沿用各自的数据条款。USGS 3DEP 属于公有领域，Copernicus 数据保留原授权和署名。[MIT 中文参考译本](LICENSE.zh-CN.md) · [英文原文](LICENSE) · [USGS 数据说明](https://www.usgs.gov/3d-elevation-program/about-3dep-products-services) · [Copernicus 数据许可](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM)
 
-奥地利高程样本和 ESA WorldCover 水体掩膜采用 CC BY 4.0，署名已写入地图和区域数据说明。[奥地利高程](https://doi.org/10.48677/2f9fe78a-eefb-43c2-8688-b5acfa0d132f) · [WorldCover](https://doi.org/10.5281/zenodo.7254221)
+Michele Abballe 的罗马时期地形与水系重建、奥地利高程样本和 ESA WorldCover 水体掩膜均采用 CC BY 4.0。[拉文纳数据来源与加工说明](examples/ravenna-roman/SOURCE.zh-CN.md) · [奥地利高程](https://doi.org/10.48677/2f9fe78a-eefb-43c2-8688-b5acfa0d132f) · [WorldCover](https://doi.org/10.5281/zenodo.7254221)
 
 字标使用 Robert Leuschke 设计的 Allura 手写字体，随技能按 SIL 开放字体许可证 1.1 分发。[Allura 源文件](https://github.com/googlefonts/allura/tree/38a78b41510a10b1129c50fa5177b642bd2b4a19) · [字体许可中文参考译本](skills/topoforge/assets/fonts/OFL.zh-CN.md)

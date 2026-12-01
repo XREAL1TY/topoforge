@@ -2,7 +2,7 @@
 
 English · [Simplified Chinese](AGENTS.zh-CN.md)
 
-This is a skill development repository. Vercel’s `npx skills add . --global --agent codex --skill topoforge` installs only `skills/topoforge/` into the personal `~/.agents/skills/topoforge/`. Keep skill code and assets read-only. The personal installation’s `.runtime/` directory holds the shared dependencies. The agent works from the user project. The offline example belongs in `examples/yosemite/`, previews in `docs/images/`, and developer tools and tests outside the package.
+This is a skill development repository. Vercel’s `npx skills add . --global --agent codex --skill topoforge` installs only `skills/topoforge/` into the personal `~/.agents/skills/topoforge/`. Keep skill code and assets read-only. The personal installation’s `.runtime/` directory holds the shared dependencies. The agent works from the user project. Offline examples live in `examples/yosemite/` and `examples/ravenna-roman/`. Each has a local water mask and a `water.json` preset. Keep gallery previews in `docs/images/` and developer tools and tests outside the package.
 
 ## Documentation languages
 

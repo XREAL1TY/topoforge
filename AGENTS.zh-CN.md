@@ -2,7 +2,7 @@
 
 [English](AGENTS.md) · 简体中文
 
-这是技能开发仓库。Vercel 的 `npx skills add . --global --agent codex --skill topoforge` 只安装 `skills/topoforge/` 到个人的 `~/.agents/skills/topoforge/`。技能代码和资源只读，个人安装目录的 `.runtime/` 存放可共享的依赖。Agent 从用户项目启动。轻量示例只放在 `examples/yosemite/`，预览图放在 `docs/images/`，开发脚本和测试独立存放。
+这是技能开发仓库。Vercel 的 `npx skills add . --global --agent codex --skill topoforge` 只安装 `skills/topoforge/` 到个人的 `~/.agents/skills/topoforge/`。技能代码和资源只读，个人安装目录的 `.runtime/` 存放可共享的依赖。Agent 从用户项目启动。离线样例分别放在 `examples/yosemite/` 和 `examples/ravenna-roman/`，各自带本地水体掩膜和 `water.json` 配置。图库预览放在 `docs/images/`，开发脚本和测试独立存放。
 
 ## 文档语言
 

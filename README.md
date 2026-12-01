@@ -4,7 +4,7 @@ English · [Simplified Chinese](README.zh-CN.md)
 
 TopoForge is an agent skill for turning a local DEM or a saved Blender terrain into a georeferenced map. It produces a clean map and an English-annotated edition in PNG, SVG or PDF. It can also export an editable Blender mesh and separate water or shadow layers.
 
-[Install](#install-with-vercel-skills) · [Run in a project](#run-in-a-project) · [Map settings](skills/topoforge/references/map-settings.md) · [Blender](skills/topoforge/references/blender.md) · [DEM downloads](#dem-downloads)
+[Install](#install-with-vercel-skills) · [Run in a project](#run-in-a-project) · [Water maps](#water-maps) · [Map settings](skills/topoforge/references/map-settings.md) · [Blender](skills/topoforge/references/blender.md) · [DEM downloads](#dem-downloads)
 
 ![Hukou Gorge shaded relief with an English map footer](docs/images/hukou.png)
 
@@ -84,6 +84,29 @@ Code and assets in the installed bundle are read-only during a render. The depen
 
 ![Hukou terrain in four color treatments](docs/images/colors.png)
 
+## Water maps
+
+| [Roman Ravenna, c. 100 CE](examples/ravenna-roman/SOURCE.md) | [Yosemite Valley, modern](examples/yosemite/SOURCE.md) |
+| --- | --- |
+| ![Reconstructed rivers and a lagoon on the Roman coastal plain](docs/images/ravenna-roman-water.png) | ![Sections of the Merced River marked in blue on the valley floor](docs/images/yosemite-water.png) |
+| Blue traces Roman-period river courses and lagoons on a 50 m archaeological terrain reconstruction. | Blue shows permanent water mapped by ESA WorldCover in 2021 over the USGS 10 m terrain. [Compare 10, 30 and 90 m](docs/images/yosemite-water-grids.png) |
+
+Both examples include their water masks and render offline after setup. Run either command from the checkout root.
+
+```bash
+node skills/topoforge/scripts/topoforge.mjs render examples/ravenna-roman/ravenna-roman-50m.tif --config examples/ravenna-roman/water.json
+node skills/topoforge/scripts/topoforge.mjs render examples/yosemite/yosemite-10m.tif --config examples/yosemite/water.json
+```
+
+<details>
+<summary>More water maps from China and Austria</summary>
+
+| [Hukou Gorge](docs/images/hukou-water.png) | [Eastern Dabie and the Yangtze](docs/images/dabie.png) | [Salzkammergut lakes](docs/images/water-plains.png) |
+| --- | --- | --- |
+| <img src="docs/images/hukou-water.png" height="160" alt="Yellow River in blue through Hukou Gorge"> | <img src="docs/images/dabie.png" height="160" alt="Rivers and lakes on the Yangtze plain"> | <img src="docs/images/water-plains.png" height="160" alt="Alpine lakes before and after water tinting"> |
+
+</details>
+
 ## How the skill works
 
 The agent selects settings from the request. The renderer reads actual elevation samples, applies masks, scale, offset and height units, and projects them onto a metric grid. Neighboring heights and ground distance give the direction and steepness of each slope. The chosen sun direction determines its brightness. Tiled rendering uses a one-pixel overlap for this calculation and then assembles the georeferenced raster. Water uses mapped water bodies, and the plain tint uses unexaggerated local and surrounding slopes.
@@ -101,7 +124,8 @@ node "$HOME/.agents/skills/topoforge/scripts/topoforge.mjs" qgis-script
 | Directory | Purpose |
 | --- | --- |
 | `skills/topoforge/` | The only installable bundle. It contains the launcher in `scripts/`, engine in `src/topoforge/`, Blender and QGIS adapters in `integrations/`, and read-only assets, guides and uv metadata |
-| `examples/yosemite/` | One offline example with native 10, 30 and 90 m test DEMs, checksums and a comparison image |
+| `examples/yosemite/` | Three modern DEMs at nominal 10, 30 and 90 m, a 2021 water mask, render settings and checksums |
+| `examples/ravenna-roman/` | Roman-period DEM and water mask for c. 100 CE, render settings and checksums |
 | `docs/images/` | Lightweight previews and source credits |
 | `tools/`, `tests/` | Developer checks, optional large-data preparation and regression tests |
 
@@ -112,7 +136,7 @@ node skills/topoforge/scripts/topoforge.mjs render examples/yosemite/yosemite-10
 python3 -B tools/check.py
 ```
 
-[Offline data sources and licenses](examples/yosemite/SOURCE.md) · [Large-area lake comparison](docs/images/water-plains.png) · [Eastern Dabie and the Yangtze](docs/images/dabie.png) · [Image credits](docs/image-sources.md) · [Maintainer guide](AGENTS.md)
+[Image credits](docs/image-sources.md) · [Maintainer guide](AGENTS.md)
 
 ## DEM downloads
 
@@ -149,6 +173,6 @@ For example, the 1° PALEOMAP file `Map23_PALEOMAP_1deg_Early_Cretaceous_100Ma.n
 
 The code and project documentation use the MIT License. The sample DEMs and their maps retain the terms of their data sources. USGS 3DEP data are in the public domain. Copernicus data retain their license and attribution. [MIT License](LICENSE) · [Chinese reference translation](LICENSE.zh-CN.md) · [USGS data](https://www.usgs.gov/3d-elevation-program/about-3dep-products-services) · [Copernicus data license](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM)
 
-The Austrian elevation sample and ESA WorldCover water masks use CC BY 4.0. Their attributions are included in the maps and regional source notes. [Austrian elevation](https://doi.org/10.48677/2f9fe78a-eefb-43c2-8688-b5acfa0d132f) · [WorldCover](https://doi.org/10.5281/zenodo.7254221)
+Michele Abballe’s Roman terrain and water reconstructions, the Austrian elevation sample and ESA WorldCover water masks use CC BY 4.0. [Ravenna sources and modifications](examples/ravenna-roman/SOURCE.md) · [Austrian elevation](https://doi.org/10.48677/2f9fe78a-eefb-43c2-8688-b5acfa0d132f) · [WorldCover](https://doi.org/10.5281/zenodo.7254221)
 
 The signature uses Allura by Robert Leuschke, bundled under the SIL Open Font License 1.1. [Allura source](https://github.com/googlefonts/allura/tree/38a78b41510a10b1129c50fa5177b642bd2b4a19) · [Font license](skills/topoforge/assets/fonts/OFL.txt)
