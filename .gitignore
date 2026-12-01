@@ -1,0 +1,67 @@
+# A project's maps, render cache, scratch, QGIS adapter and local archive live here.
+# The installable skill and its Python package share this directory name.
+topoforge/
+!/skills/topoforge/
+!/skills/topoforge/src/topoforge/
+/skills/topoforge/.runtime/
+.topoforge-publish-*/
+
+# Local data and output locations used by earlier layouts.
+/results/
+/outputs/
+/data/salzkammergut-5m.tif
+/examples/*/local/
+.topoforge/
+.dem-white-model/
+
+# Dependency installs, Python bytecode, build products and test caches.
+.venv/
+/venv/
+.uv-cache/
+.cache/
+.npm/
+node_modules/
+__pypackages__/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# GIS previews, database journals and application backups.
+# If a source TIFF needs auxiliary XML for georeferencing, explicitly include that file.
+*.tif.aux.xml
+*.tiff.aux.xml
+*.tif.ovr
+*.tiff.ovr
+*.gpkg-wal
+*.gpkg-shm
+*.blend[0-9]*
+*.qgs.bak
+*.qgz.bak
+
+# Short-lived files, editor backups and desktop metadata.
+/tmp/
+/temp/
+/.tmp/
+/logs/
+*.tmp
+*.temp
+*.partial
+*.partial.*
+*.log
+*.swp
+*.swo
+*~
+.DS_Store
+._*
+Thumbs.db

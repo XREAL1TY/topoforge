@@ -1,0 +1,2 @@
+# Preserve the original CRLFs and spacing in the upstream Allura font license.
+skills/topoforge/assets/fonts/OFL.txt -text whitespace=cr-at-eol,-blank-at-eol
