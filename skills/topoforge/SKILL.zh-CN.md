@@ -32,4 +32,4 @@ node "$HOME/.agents/skills/topoforge/scripts/topoforge.mjs" render "topoforge/da
 node "$HOME/.agents/skills/topoforge/scripts/topoforge.mjs" render "topoforge/data/dem.tif" --config "topoforge/outputs/previous-edition/config.json"
 ```
 
-[MIT 许可](LICENSE.zh-CN.md)
+[安装、更新和离线样例](https://github.com/XREAL1TY/topoforge/blob/main/README.zh-CN.md) · [MIT 许可](LICENSE.zh-CN.md)

@@ -10,13 +10,19 @@ TopoForge 是一个 Agent Skill，可将本地 DEM 或保存的 Blender 地形�
 
 ## 用 Vercel Skills 安装
 
-在开发仓库根目录执行以下命令即可安装。
+在任意目录运行以下命令，即可为 Codex 安装 TopoForge。
 
 ```bash
-npx skills add . --global --agent codex --skill topoforge
+npx skills add XREAL1TY/topoforge --global --agent codex --skill topoforge
 ```
 
-从其他目录安装时，将 `.` 替换为开发仓库的绝对路径或已发布的 Git 仓库地址。安装器把完整技能装入 `~/.agents/skills/topoforge/`。测试、示例栅格和预览图库留在开发仓库。[Vercel Skills 命令](https://github.com/vercel-labs/skills/blob/main/docs/commands.md) · [各 Agent 的安装位置](https://github.com/vercel-labs/skills/blob/main/docs/agents.md)
+CLI 会记录 GitHub 来源，并将技能安装到 `~/.agents/skills/topoforge/`。以后运行下面的命令，即可从仓库默认分支单独更新 TopoForge。
+
+```bash
+npx skills update topoforge --global
+```
+
+示例、图库和开发工具保存在仓库中。如果 CLI 将旧的全局安装列为 `Local path`，可用 `npx skills remove topoforge --global` 卸载该副本，再运行上面的 GitHub 安装命令。[Vercel Skills 命令](https://github.com/vercel-labs/skills/blob/main/docs/commands.md) · [各 Agent 的安装位置](https://github.com/vercel-labs/skills/blob/main/docs/agents.md)
 
 ## 在用户项目中运行
 

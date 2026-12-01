@@ -2,7 +2,9 @@
 
 English · [Simplified Chinese](AGENTS.zh-CN.md)
 
-This is a skill development repository. Vercel’s `npx skills add . --global --agent codex --skill topoforge` installs only `skills/topoforge/` into the personal `~/.agents/skills/topoforge/`. Keep skill code and assets read-only. The personal installation’s `.runtime/` directory holds the shared dependencies. The agent works from the user project. Offline examples live in `examples/yosemite/` and `examples/ravenna-roman/`. Each has a local water mask and a `water.json` preset. Keep gallery previews in `docs/images/` and developer tools and tests outside the package.
+The GitHub source for this skill is `XREAL1TY/topoforge`. Vercel Skills discovers `skills/topoforge/SKILL.md` and installs its directory in `~/.agents/skills/topoforge/` for global Codex use. To check discovery after publishing, run `npx skills add XREAL1TY/topoforge --list`. Online updates follow changes inside the skill directory. The `.claude-plugin/marketplace.json` format is for publishing a Claude Code plugin marketplace. [Vercel skill discovery](https://github.com/vercel-labs/skills/blob/main/docs/creating-skills.md#skill-discovery)
+
+Keep skill code and assets read-only. The personal installation’s `.runtime/` directory holds the shared dependencies. The agent works from the user project. Offline examples live in `examples/yosemite/` and `examples/ravenna-roman/`. Each has a local water mask and a `water.json` preset. Keep gallery previews in `docs/images/` and developer tools and tests outside the package.
 
 ## Documentation languages
 

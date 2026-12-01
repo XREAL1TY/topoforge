@@ -38,4 +38,4 @@ Reuse the original input and the actual edition directory returned on the first 
 node "$HOME/.agents/skills/topoforge/scripts/topoforge.mjs" render "topoforge/data/dem.tif" --config "topoforge/outputs/previous-edition/config.json"
 ```
 
-[MIT License](LICENSE)
+[Installation, updates and offline examples](https://github.com/XREAL1TY/topoforge#install-with-vercel-skills) · [MIT License](LICENSE)
