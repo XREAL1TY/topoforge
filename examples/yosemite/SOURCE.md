@@ -12,6 +12,22 @@ The three rasters cover eastern Yosemite Valley near Half Dome, California. Thei
 
 The Copernicus bounds are approximately −119.615417°, 37.722083°, −119.515417°, 37.782083° in west, south, east, north order. The USGS crop is offset by about 0.000046° to the east and south on its native grid. The 10, 30 and 90 m labels refer to nominal horizontal sampling. The USGS product measures bare-earth elevation. The Copernicus products represent the surface. [USGS product description](https://www.usgs.gov/3d-elevation-program/about-3dep-products-services) · [Copernicus product description](https://copernicus-dem-30m.s3.amazonaws.com/readme.html)
 
+## Water along the Merced River
+
+![Pale blue marks sections of the Merced River on the 10 m terrain map](../../docs/images/yosemite-water.png)
+
+Blue marks pixels classified as permanent water by ESA WorldCover 2021 v200. Narrow reaches appear in segments at this scale. The local mask is a native WGS 84 crop of tile `N36W120`, starting at column 4615 and row 14615, with 1201 columns and 721 rows. Class 80 becomes `1`, other valid classes become `0`, and `255` is reserved for unknown coverage. [Offline mask](yosemite-water-2021.tif) · [Source tile](https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N36W120_Map.tif) · [WorldCover data and license](https://doi.org/10.5281/zenodo.7254221)
+
+![The same river reach with water tint at 10, 30 and 90 m](../../docs/images/yosemite-water-grids.png)
+
+All three panels show the same 2.88 × 1.92 km reach in EPSG:32611, from (270900, 4179200) to (273780, 4181120) metres. Each uses its corresponding DEM and the same 2021 mask, sampled by nearest neighbour. Fewer pixels pick up the narrow river at 90 m. Run from the checkout root to reproduce the full maps with the bundled data. [Render settings](water.json)
+
+```bash
+node skills/topoforge/scripts/topoforge.mjs render examples/yosemite/yosemite-10m.tif --config examples/yosemite/water.json
+node skills/topoforge/scripts/topoforge.mjs render examples/yosemite/yosemite-30m.tif --config examples/yosemite/water.json --resolution 30
+node skills/topoforge/scripts/topoforge.mjs render examples/yosemite/yosemite-90m.tif --config examples/yosemite/water.json --resolution 90
+```
+
 ## Comparison from one high-resolution source
 
 The comparison uses only `yosemite-10m.tif` (USGS 3DEP). It averages that DEM onto 10, 30 and 90 m grids in EPSG:32611, then shades all three with 2× relief and light at 315°/45°. Each panel shows the projected rectangle from (273813.16, 4179273.86) to (277593.16, 4181973.86), in meters. To render another grid size from this source, change `--resolution` in the command below. [Same-source comparison](display-comparison.png)
@@ -23,6 +39,8 @@ node skills/topoforge/scripts/topoforge.mjs render examples/yosemite/yosemite-10
 ## Data licenses
 
 The 10 m data are from the U.S. Geological Survey 3D Elevation Program (3DEP) and are in the public domain. [USGS catalog record](https://data.usgs.gov/datacatalog/data/USGS%3A3a81321b-c153-416f-98b7-cc8e5f0e17c3)
+
+The cropped, reclassified water mask uses CC BY 4.0. © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. [License](https://creativecommons.org/licenses/by/4.0/)
 
 The 30 m and 90 m crops and their derivatives use the Copernicus DEM license. Each product has its own attribution. [License and attribution requirements](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM)
 

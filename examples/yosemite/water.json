@@ -1,0 +1,12 @@
+{
+  "title_en": "Yosemite Valley",
+  "target_crs": "EPSG:32611",
+  "resolution": 10,
+  "resampling": "average",
+  "z_factor": 2,
+  "palette": "natural",
+  "color_range": [950, 3300],
+  "water_mask": "yosemite-water-2021.tif",
+  "water_color": "#88C7DC",
+  "png_long_edge": 1000
+}
