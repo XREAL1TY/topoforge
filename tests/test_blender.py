@@ -80,6 +80,7 @@ class BlenderExportTests(unittest.TestCase):
         env = dict(os.environ, TOPOFORGE_BLENDER=str(self.root / "missing executable"))
         default = self.run_cli(env=env)
         self.assertNotIn("model", default)
+        self.assertNotIn("view_exports", default)
         folder = Path(default["directory"])
         self.assertFalse((folder / "terrain.blend").exists())
         self.assertNotIn("model", json.loads((folder / "manifest.json").read_text()))
@@ -89,6 +90,9 @@ class BlenderExportTests(unittest.TestCase):
         self.assertEqual(disabled["status"], "existing")
         self.assertIn("Blender", self.run_cli("--config", str(settings), env=env, success=False))
         self.assertIn("mesh_long_edge", self.run_cli("--mesh-long-edge", "1", env=env, success=False))
+        for angles in (("-1", "30"), ("45", "91"), ("nan", "35")):
+            self.assertIn("view", self.run_cli("--view", *angles, env=env, success=False))
+        self.assertIn("Blender", self.run_cli("--view", "225", "35", env=env, success=False))
         self.assertEqual(len(list(self.out.glob("white-model-*"))), 1)
 
     def test_native_scene_roundtrip_and_edit_preservation(self):

@@ -141,6 +141,7 @@ def main():
         if grid is None:
             raise ValueError("This scene needs its original projected GeoTIFF beside it or supplied with --grid.")
     az, alt = light_angles(scene)
+    scene_defaults = dict(azimuth=az, altitude=alt, z_factor=float(obj.scale.z))
     az = az if opts["azimuth"] is None else opts["azimuth"]
     alt = alt if opts["altitude"] is None else opts["altitude"]
     if opts["z_factor"] is not None:
@@ -152,6 +153,7 @@ def main():
     geometry = mesh_arrays(obj)
     trace(work, grid, origin, geometry, az, alt)
     meta = dict(grid=grid, object=obj.name, crs_wkt=obj["crs_wkt"], origin_m=origin, triangles=len(geometry[1]),
+                scene_defaults=scene_defaults,
                 azimuth=az, altitude=alt, z_factor=float(obj.scale.z), title=obj.get("title", ""),
                 source=obj.get("source", ""), source_sha256=obj.get("source_sha256", ""),
                 credit=obj.get("credit", ""), source_url=obj.get("source_url", ""))

@@ -16,7 +16,7 @@ DEFAULTS = dict(band=None, target_crs="EPSG:3857", resolution=None, resampling="
                 credit="", source_url="", font=None, blender=False, mesh_long_edge=512,
                 palette="white", color_range=None, texture=None, texture_credit="", shade_strength=None,
                 water_plains=False, water_mask=None, water_color="#BFDEE4", plain_color="#F6F3E9",
-                plain_slope=6.0, plain_radius=250.0)
+                plain_slope=6.0, plain_radius=250.0, view=None)
 LIGHT = ("z_factor", "azimuth", "altitude", "shadow", "highlight", "gamma")
 
 
@@ -114,6 +114,11 @@ def parse_cli(argv=None):
     draw.add_argument("--mesh-long-edge", type=int, metavar="SAMPLES",
                       help=msg("Maximum samples along the longest raster axis of the mesh (default 512).",
                                "网格沿最长栅格轴的最大采样点数，默认 512。"))
+    common.add_argument("--view", nargs=2, type=float, metavar=("AZIMUTH", "ELEVATION"),
+                        help=msg("Also render an orthographic Blender view. Camera bearing clockwise from grid north "
+                                 "(0–360), elevation above the horizon (0–90). A 90° view is north-up.",
+                                 "额外用 Blender 输出正交视角图。相机方位从网格北顺时针量（0–360°），"
+                                 "俯角从水平面量（0–90°）。90° 正俯视固定北朝上。"))
     common.add_argument("--blender-exe", metavar="PATH",
                       help=msg("Override the local Blender executable, also settable with TOPOFORGE_BLENDER.",
                                "指定本机 Blender 可执行文件，也可设置 TOPOFORGE_BLENDER 环境变量。"))
@@ -190,6 +195,15 @@ def read_config(args):
         if args.color_range is None:
             cfg["color_range"] = None
     cfg["formats"] = selected_formats(cfg["formats"])
+    if cfg["view"] is not None:
+        angles = cfg["view"]
+        if (not isinstance(angles, list) or len(angles) != 2 or
+                not all(type(v) in (int, float) and math.isfinite(v) for v in angles)):
+            raise ValueError("view 需要两个有限数值 [方位角, 俯角]。")
+        azimuth, elevation = map(float, angles)
+        if not 0 <= azimuth <= 360 or not 0 <= elevation <= 90:
+            raise ValueError("view 方位角范围为 0–360°，俯角范围为 0–90°。")
+        cfg["view"] = [0.0 if elevation == 90 else azimuth % 360, elevation]
     if args.water_plains is None and (args.water_mask is not None or
                                       (cfg["water_mask"] is not None and "water_plains" not in values)):
         cfg["water_plains"] = True

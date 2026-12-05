@@ -23,3 +23,16 @@ node "$HOME/.agents/skills/topoforge/scripts/topoforge.mjs" from-blend "topoforg
 Save edits first. The input is a self-contained TopoForge terrain mesh carrying `origin_m` and `crs_wkt`. If it has been renamed, pass `--object`. New models store their grid. Older ones can use a neighboring `white-model.tif` or a north-up GeoTIFF supplied with `--grid` in the model CRS. An explicit grid sets the output frame.
 
 The command traces a vertical ray to the evaluated surface at each pixel, then tests the path to the sun. The saved sun angles and terrain Z scale are used unless `--azimuth`, `--altitude` or `--z-factor` override them. The CLI or config selects the map colors. Deliver the separate `cast-shadow.tif` with the maps. Its values are 0 for a clear path, 1 for terrain occlusion and 255 for no surface. The model and its data source are recorded in the manifest. [Color, water and map outputs](map-settings.md)
+
+## Choose a camera view
+
+`--view AZIMUTH ELEVATION` places an orthographic camera around the terrain centre. The first angle gives the camera's position clockwise from grid north (0–360°). The second gives its elevation above the horizon (0–90°). For example, `225 35` looks from the southwest and `45 35` from the northeast. At 90° elevation the image is north-up and the saved bearing is 0°. Blender frames the exaggerated terrain with a margin. A flat surface seen exactly edge-on can disappear.
+
+```bash
+node "$HOME/.agents/skills/topoforge/scripts/topoforge.mjs" render "topoforge/data/dem.tif" --view 225 35 --blender
+node "$HOME/.agents/skills/topoforge/scripts/topoforge.mjs" from-blend "topoforge/outputs/previous-edition/terrain.blend" --view 45 35 --formats png svg pdf
+```
+
+Both commands add a clean `view` and an English-annotated `view-preview` for each selected format. Use the north-up map for its scale bar and geographic registration. The camera footer gives `Relief`, `Light` and `View` on separate rows. From a DEM, `--view` uses local Blender and `--blender` also saves the framed model. From a saved scene, the camera renders the edited mesh and its existing materials. Map palette options style the north-up raster. The sun and Z scale come from the scene unless overridden.
+
+Use `"view": [225, 35]` in a JSON preset or pass `--view` to override it. The command returns filenames in `view_exports`. The manifest’s `view` records the camera angles, target, framing and files. Changing the camera can reuse the elevation, lighting and saved-mesh shadow caches.

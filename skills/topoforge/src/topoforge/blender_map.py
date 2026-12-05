@@ -16,6 +16,14 @@ from . import terrain
 from .workspace import BUNDLE
 SCRIPT = BUNDLE / "integrations/blender/rays.py"
 SHADOW = "cast-shadow.tif"
+SCENE_LIGHT = ("azimuth", "altitude", "z_factor")
+
+
+def light_cache(folder, settings):
+    # Blender stores object scale in single precision. Use the effective value on config replay.
+    angles = (float(settings["azimuth"]), float(settings["altitude"]), float(np.float32(settings["z_factor"])))
+    variant = hashlib.sha256(json.dumps(angles).encode()).hexdigest()[:24]
+    return folder / variant / "surface.tif", folder / variant / "scene.json"
 
 
 def checked_grid(spec):
@@ -44,14 +52,19 @@ def bake(scene, workspace, options, binary_override):
         options["grid" if explicit else "fallback_grid"] = frame
     binary, version = blender_export.runtime(binary_override)
     digest = terrain.file_hash(scene)
-    signature = [digest, version, options, terrain.file_hash(SCRIPT), terrain.file_hash(__file__)]
+    frame_options = {k: v for k, v in options.items() if k not in SCENE_LIGHT}
+    signature = [digest, version, frame_options, terrain.file_hash(SCRIPT), terrain.file_hash(__file__)]
     key = hashlib.sha256(json.dumps(signature, sort_keys=True).encode()).hexdigest()
     cache = workspace.cache / ("rays-" + key[:24])
     cache.mkdir(parents=True, exist_ok=True)
-    surface, receipt = cache / "surface.tif", cache / "scene.json"
+    defaults_file = cache / "scene-defaults.json"
     with FileLock(str(cache / "trace.lock")):
-        if terrain.cache_hit(surface) and terrain.cache_hit(receipt):
-            return surface, json.loads(receipt.read_text())
+        if terrain.cache_hit(defaults_file):
+            settings = json.loads(defaults_file.read_text())
+            settings.update({k: options[k] for k in SCENE_LIGHT if options[k] is not None})
+            surface, receipt = light_cache(cache, settings)
+            if terrain.cache_hit(surface) and terrain.cache_hit(receipt):
+                return surface, json.loads(receipt.read_text())
         with tempfile.TemporaryDirectory(dir=workspace.scratch, prefix="blender-rays-") as temp:
             work = Path(temp)
             (work / "request.json").write_text(json.dumps(options), encoding="utf-8")
@@ -62,6 +75,10 @@ def bake(scene, workspace, options, binary_override):
             if proc.returncode or not (work / "scene.json").is_file():
                 raise ValueError(f"Blender 模型阴影计算失败。\n{proc.stdout[-2000:]}")
             meta = json.loads((work / "scene.json").read_text())
+            if terrain.file_hash(scene) != digest:
+                raise ValueError("计算期间输入 .blend 已更改，请使用保存后的模型重试。")
+            surface, receipt = light_cache(cache, meta)
+            surface.parent.mkdir(exist_ok=True)
             grid = checked_grid(meta["grid"])
             if grid.crs != rio.CRS.from_wkt(meta["crs_wkt"]):
                 raise ValueError("参考栅格的投影与模型不同。请选择模型原投影的栅格。")
@@ -86,6 +103,9 @@ def bake(scene, workspace, options, binary_override):
                 partial.write_text(json.dumps(meta, ensure_ascii=False, allow_nan=False), encoding="utf-8")
             terrain.seal_cache(surface)
             terrain.seal_cache(receipt)
+            with terrain.atomic_file(defaults_file) as partial:
+                partial.write_text(json.dumps(meta["scene_defaults"]), encoding="utf-8")
+            terrain.seal_cache(defaults_file)
     return surface, meta
 
 

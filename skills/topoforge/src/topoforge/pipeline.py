@@ -66,7 +66,7 @@ def log(message):
 
 
 def write_reports(directory, templates, cfg, info, target, stats, unit, reason, count, images, scale,
-                  model, traced, style):
+                  model, traced, style, view):
     def numbers(values, separator=", "):
         return separator.join(f"{v:.6f}".rstrip("0").rstrip(".") if v else "0" for v in values)
 
@@ -136,6 +136,12 @@ def write_reports(directory, templates, cfg, info, target, stats, unit, reason, 
                     parts.append(f"[{'水体数据来源' if zh else 'Water data source'}]({wp['url']})")
         if model:
             parts.append(blender_export.report(model, chinese=name == ZH_REPORT))
+        if view:
+            angles = f"{view['azimuth']:g}°/{view['elevation']:g}°"
+            caption = (f"正交展示图的相机方位与俯角为 {angles}。" if zh else
+                       f"The orthographic camera is at bearing/elevation {angles}. ")
+            links = [f"[{pair[k]}]({pair[k]})" for pair in view["exports"].values() for k in ("clean", "annotated")]
+            parts.append(caption + " · ".join(links))
         if cfg["credit"]:
             parts.append(cfg["credit"])
         if cfg["source_url"]:
@@ -193,12 +199,18 @@ def run(args, src, cfg, workspace, traced=None):
         deliverables += (blender_map.SHADOW,)
     blender = None
     model_signature = None
-    if cfg["blender"]:
+    if cfg["blender"] or cfg["view"] is not None:
         blender = blender_export.runtime(args.blender_exe)
+        model_signature = (blender[1], terrain.file_hash(blender_export.__file__),
+                           terrain.file_hash(blender_export.SCENE_SCRIPT), terrain.file_hash(blender_export.CAMERA_SCRIPT))
+    if cfg["blender"]:
         deliverables += (blender_export.FILENAME,)
         products["model"] = blender_export.FILENAME
-        model_signature = (blender[1], terrain.file_hash(blender_export.__file__),
-                           terrain.file_hash(blender_export.SCENE_SCRIPT))
+    if cfg["view"] is not None:
+        view_exports = {fmt: {"clean": f"view.{fmt}", "annotated": f"view-preview.{fmt}"} for fmt in exports}
+        products["view_exports"] = view_exports
+        deliverables += tuple(name for pair in view_exports.values() for name in pair.values())
+    build_mesh = blender is not None and traced is None
     info = terrain.inspect_dem(src, cfg["band"])
     info["name"] = args.scene.name if traced else args.dem.name
     unit, reason = terrain.elevation_unit(info, cfg["z_unit"])
@@ -249,7 +261,7 @@ def run(args, src, cfg, workspace, traced=None):
             marker = stamps / (product_key[:24] + suffix + ".published")
             if already_published(final, product_key, marker, deliverables, exports):
                 return {"directory": str(final), "status": "existing", **products}
-            if not blender or not final.exists():
+            if not cfg["blender"] or not final.exists():
                 break
             # A user may have edited the native scene. Publish a sibling edition.
             revision += 1
@@ -304,8 +316,8 @@ def run(args, src, cfg, workspace, traced=None):
             shutil.copyfile(STYLE, stage / "white-model.qml")
             raster = stage / "white-model.tif"
             style = color_relief.style(cfg, dem, texture)
-            unlit = Path(temp) / "unlit.tif" if blender and texture else None
-            material_mask = Path(temp) / "landform-weights.tif" if blender and hydro else None
+            unlit = Path(temp) / "unlit.tif" if build_mesh and texture else None
+            material_mask = Path(temp) / "landform-weights.tif" if build_mesh and hydro else None
             water_path = None
             if hydro:
                 log("正在对齐水体掩膜…")
@@ -328,17 +340,31 @@ def run(args, src, cfg, workspace, traced=None):
                 image_cfg = dict(cfg, credit="\n".join(filter(None, (cfg["credit"], style.get("credit"),
                                                                       (hydro or {}).get("credit")))))
             images, scale = plate.export_images(raster, stage, image_cfg, title_en,
-                                                grid, spacing, faces, info["name"])
-            model = None
-            if blender:
+                                                grid, spacing, faces, info["name"], exports)
+            model = view = None
+            view_image = Path(temp) / "camera.png" if cfg["view"] is not None else None
+            if build_mesh:
                 log("正在从高程栅格构建 Blender 地形网格…")
                 source_hash = hashes.get(info["name"]) or terrain.file_hash(args.dem.expanduser())
-                model = blender_export.export(dem, stage / blender_export.FILENAME, blender, cfg, info, source_hash,
-                                              style, unlit, material_mask)
+                destination = stage / blender_export.FILENAME if cfg["blender"] else None
+                native = blender_export.export(dem, destination, blender, cfg, info, source_hash,
+                                               style, unlit, material_mask, view_image)
+                view = native.pop("view", None)
+                if destination:
+                    model = native
+            elif view_image:
+                log("正在从已保存的地形场景渲染自定义视角…")
+                view = blender_export.saved_view(args.scene, view_image, blender, cfg, traced["scene_sha256"])
+            if view:
+                credits = dict.fromkeys([cfg["credit"], *view["material_credits"]])
+                view_cfg = dict(cfg, credit="\n".join(filter(None, credits)))
+                view["exports"] = view_exports
+                view["images"], _ = plate.export_images(view_image, stage, view_cfg, title_en, grid, spacing,
+                                                        faces, info["name"], view_exports, camera=view)
             replay = workspace.relative_config(cfg, final)
             (stage / "config.json").write_text(json_text(replay), encoding="utf-8")
             write_reports(stage, templates, cfg, info, target, stats, unit, reason, len(tiles), images, scale,
-                          model, traced, style)
+                          model, traced, style, view)
             manifest = dict(id=product_key, input=info, input_sha256=hashes, output=target,
                             z_unit=unit, unit_source=reason, tile_count=len(tiles),
                             images=images, exports=exports, scale_bar=scale, **stats,
@@ -358,10 +384,13 @@ def run(args, src, cfg, workspace, traced=None):
                 manifest["software"]["blender"] = traced["blender_version"]
             if model:
                 manifest["model"] = model
+            if view:
+                manifest["view"] = view
+            if blender:
                 manifest["software"]["blender"] = blender[1]
             contents = json_text(manifest).encode("utf-8")
             (stage / "manifest.json").write_bytes(contents)
-            if not blender and final.exists():
+            if not cfg["blender"] and final.exists():
                 for f in (*deliverables, "manifest.json"):
                     os.replace(stage / f, final / f)
             else:

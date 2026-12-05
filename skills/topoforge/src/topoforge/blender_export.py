@@ -17,6 +17,7 @@ from .workspace import BUNDLE
 
 FILENAME = "terrain.blend"
 SCENE_SCRIPT = BUNDLE / "integrations/blender/scene.py"
+CAMERA_SCRIPT = BUNDLE / "integrations/blender/camera_view.py"
 
 
 def runtime(override=None):
@@ -116,7 +117,42 @@ def sample_mesh(dem_path, long_edge):
     return coords, quads, elevation, geometry
 
 
-def export(dem_path, destination, blender, cfg, info, source_hash, style=None, unlit=None, material_mask=None):
+def run_job(binary, script, work, *, scene=None, destination=None):
+    args = [binary, "--background", "--factory-startup", "--disable-autoexec"]
+    if scene is not None:
+        args.append(str(scene))
+    args.extend(["--python-exit-code", "1", "--python", str(script), "--", str(work)])
+    if destination is not None:
+        args.append(str(destination))
+    proc = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          encoding="utf-8", errors="replace")
+    if proc.returncode:
+        raise ValueError(f"Blender 导出失败（退出码 {proc.returncode}）。\n{proc.stdout[-2200:]}")
+
+
+def collect_view(work, image):
+    camera = json.loads((work / "view.json").read_text(encoding="utf-8"))
+    (work / "camera.png").replace(image)
+    return camera
+
+
+def saved_view(scene, image, blender, cfg, scene_hash):
+    from .terrain import file_hash
+
+    scene = scene.expanduser().resolve()
+    with tempfile.TemporaryDirectory(dir=image.parent, prefix=".camera-") as temp:
+        work = Path(temp)
+        settings = {k: cfg[k] for k in ("view", "object", "azimuth", "altitude", "z_factor")}
+        settings["long_edge"] = cfg["png_long_edge"]
+        (work / "request.json").write_text(json.dumps(settings, allow_nan=False), encoding="utf-8")
+        run_job(blender[0], CAMERA_SCRIPT, work, scene=scene)
+        if file_hash(scene) != scene_hash:
+            raise ValueError("渲染期间输入 .blend 已更改，请使用保存后的模型重试。")
+        return collect_view(work, image)
+
+
+def export(dem_path, destination, blender, cfg, info, source_hash, style=None, unlit=None,
+           material_mask=None, view_image=None):
     binary, version = blender
     vertices, quads, elevation, meta = sample_mesh(dem_path, cfg["mesh_long_edge"])
     height = (meta["elevation_range_m"][1] - meta["origin_m"][2]) * cfg["z_factor"]
@@ -127,7 +163,7 @@ def export(dem_path, destination, blender, cfg, info, source_hash, style=None, u
                 map_scene="TopoForge Map", map_long_edge=cfg["png_long_edge"],
                 z_factor=cfg["z_factor"], azimuth=cfg["azimuth"], altitude=cfg["altitude"],
                 credit=cfg["credit"], source_url=cfg["source_url"])
-    with tempfile.TemporaryDirectory(dir=destination.parent, prefix=".blender-") as temp:
+    with tempfile.TemporaryDirectory(dir=(destination or view_image).parent, prefix=".blender-") as temp:
         work = Path(temp)
         if style:
             meta["color"] = style
@@ -140,13 +176,13 @@ def export(dem_path, destination, blender, cfg, info, source_hash, style=None, u
                         grid = terrain.Grid.from_dataset(source)
                     plate.terrain_image(raster, grid, cfg["png_long_edge"]).save(work / filename)
         np.savez(work / "mesh.npz", vertices=vertices, quads=quads, elevations=elevation)
-        (work / "model.json").write_text(json.dumps(meta, ensure_ascii=False, allow_nan=False), encoding="utf-8")
-        args = [binary, "--background", "--factory-startup", "--disable-autoexec", "--python-exit-code", "1",
-                "--python", str(SCENE_SCRIPT), "--", str(work), str(destination)]
-        proc = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                              encoding="utf-8", errors="replace")
-        if proc.returncode or not destination.is_file() or destination.stat().st_size == 0:
-            raise ValueError(f"Blender 导出失败（退出码 {proc.returncode}）。\n{proc.stdout[-2000:]}")
+        settings = dict(meta, view=cfg["view"])
+        (work / "model.json").write_text(json.dumps(settings, ensure_ascii=False, allow_nan=False), encoding="utf-8")
+        run_job(binary, SCENE_SCRIPT, work, destination=destination)
+        if destination and (not destination.is_file() or destination.stat().st_size == 0):
+            raise ValueError("Blender 没有写出地形模型。")
+        if view_image:
+            meta["view"] = collect_view(work, view_image)
     return meta
 
 

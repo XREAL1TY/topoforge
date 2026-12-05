@@ -1,6 +1,6 @@
 ---
 name: topoforge
-description: Render a local elevation GeoTIFF (DEM) as georeferenced shaded relief or turn a saved TopoForge Blender terrain into a north-up map with cast shadows. Use for terrain white models, smoother display grids, elevation colors, water and plains, RGB imagery draping or editable .blend terrain.
+description: Render a local elevation GeoTIFF (DEM) or saved TopoForge Blender terrain as a north-up relief map or a custom orthographic view. Use for terrain white models, cast shadows, camera angles, smoother display grids, elevation colors, water and plains, RGB imagery or editable .blend terrain.
 license: MIT
 ---
 
@@ -23,7 +23,7 @@ Node and uv are the prerequisites. The launcher uses the installed skill's `pypr
 
 - **DEM metadata.** Use `inspect` for band, CRS, units and pixel spacing. For a multiband DEM select the elevation band with `--band`. Confirm missing CRS or non-metric height units before choosing render settings.
 - **DEM map.** `render` delivers grayscale relief and two PNGs by default. Use `--resolution 60 --resampling average` to smooth a 30 m DEM, or `--palette natural --water-plains` for green slopes, pale water and warm white flat land. [Map settings and QGIS](references/map-settings.md)
-- **Blender.** Add `--blender` for an editable mesh. Use `from-blend` with a saved TopoForge model for a north-up map and a separate cast-shadow layer. Both use local Blender. [Blender guide](references/blender.md)
+- **Blender.** Add `--blender` for an editable mesh. Use `from-blend` for a north-up map and a cast-shadow layer from a saved model. On either workflow add `--view 225 35` to look from the southwest at 35° elevation. Deliver the clean and annotated images listed in `view_exports`. [Blender guide](references/blender.md)
 - **Style reference only.** Look for a DEM among the user's inputs. Ask for the region or elevation file if the inputs contain only a style image.
 
 ## Deliver and repeat

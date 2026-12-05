@@ -122,7 +122,7 @@ class Footer:
     height: int
     divider_x: int
     labels: tuple[Label, ...]
-    scale: ScaleBar
+    scale: ScaleBar | None
 
 
 def footer_layout(map_width, metres_per_px, lon, lat, title, cfg, faces):
@@ -145,11 +145,15 @@ def footer_layout(map_width, metres_per_px, lon, lat, title, cfg, faces):
         ("relief", "Relief", f"{cfg['z_factor']:g}X"),
         ("light", "Light", f"{cfg['azimuth']:g}°/{cfg['altitude']:g}°"),
     )
+    if metres_per_px is None:
+        azimuth, elevation = cfg["view"]
+        fields += (("view", "View", f"{azimuth:g}°/{elevation:g}°"),)
     gap = round(width * 0.013)
     bold = font(emphasis, size)
     key_width = max(regular.getlength(key) for _, key, _ in fields)
     value_width = max(bold.getlength(value) for _, _, value in fields)
-    available = scale_left - round(width * 0.022) - text_x - gap
+    right_edge = scale_left if metres_per_px is not None else divider
+    available = right_edge - round(width * 0.022) - text_x - gap
     if key_width + value_width > available:
         size = max(1, math.floor(size * available / (key_width + value_width)))
         regular = font(faces[0], size)
@@ -160,9 +164,10 @@ def footer_layout(map_width, metres_per_px, lon, lat, title, cfg, faces):
     center_size = max(1, min(size, math.floor(size * place_width / regular.getlength(center))))
     first_y = max(round(width * 0.025), math.ceil(head.size * 0.8))
     row_pitch = max(round(width * 0.026), math.ceil((head.size + center_size) / 2) + round(width * 0.004))
+    title_y = first_y + (len(fields) - 2) * row_pitch / 2
     labels = [
-        Label("place-title", heading, pad, first_y, faces[1], head.size, INK),
-        Label("map-center", center, pad, first_y + row_pitch, faces[0], center_size, SECONDARY),
+        Label("place-title", heading, pad, title_y, faces[1], head.size, INK),
+        Label("map-center", center, pad, title_y + row_pitch, faces[0], center_size, SECONDARY),
     ]
     for row, (field, key, value) in enumerate(fields):
         y = first_y + row * row_pitch
@@ -170,12 +175,14 @@ def footer_layout(map_width, metres_per_px, lon, lat, title, cfg, faces):
         labels.append(Label(field + "-value", value, value_x, y, emphasis, size, "#000000"))
 
     # Center the ruler beside the two settings, within its own column before the signature.
-    height = 2 * first_y + row_pitch
+    height = 2 * first_y + (len(fields) - 1) * row_pitch
     scale_height = max(18, round(width * 0.023))
     scale_top = (height - scale_height) // 2
     _, signature = fit_title(WORDMARK, SIGNATURE_FONT, round(width * 0.055), width - divider - 1.5 * pad)
     labels.append(Label("wordmark", WORDMARK, (divider + width) / 2, height * 0.49,
                         SIGNATURE_FONT, signature.size, INK, "center"))
+    if metres_per_px is None:
+        return Footer(width, height, divider, tuple(labels), None)
 
     # Calibrate against the map width even when the footer is wider than the map.
     scale_inset = round(width * 0.021)
@@ -241,10 +248,11 @@ def add_footer(fig, footer, page_height, dpi):
     fig.add_artist(Line2D((footer.divider_x, footer.divider_x), (h * 0.18, h * 0.82),
                           transform=coords, color="#b7bcb6", linewidth=max(1, w / 1100) * 72 / dpi,
                           solid_capstyle="butt", gid="footer-divider", zorder=3))
-    add_scale_bar(fig, footer, page_height, dpi)
+    if footer.scale is not None:
+        add_scale_bar(fig, footer, page_height, dpi)
 
 
-def save_pngs(directory, relief, footer, map_x, meta):
+def save_pngs(clean, preview, relief, footer, map_x, meta):
     from matplotlib.backends.backend_agg import FigureCanvasAgg
     from matplotlib.figure import Figure
 
@@ -252,7 +260,7 @@ def save_pngs(directory, relief, footer, map_x, meta):
     for field, value in meta.items():
         if value:
             info.add_itxt(field, value)
-    relief.save(directory / "terrain.png", pnginfo=info)
+    relief.save(clean, pnginfo=info)
     # A power-of-two DPI maps the footer dimensions to exact integer pixels in Agg.
     dpi = 128
     fig = Figure(figsize=(footer.width / dpi, footer.height / dpi), dpi=dpi, layout="none")
@@ -264,7 +272,7 @@ def save_pngs(directory, relief, footer, map_x, meta):
     annotated = Image.new(mode, (footer.width, relief.height + footer.height), "white")
     annotated.paste(relief, (map_x, 0))
     annotated.paste(band, (0, relief.height))
-    annotated.save(directory / "preview.png", pnginfo=info)
+    annotated.save(preview, pnginfo=info)
     fig.clear()
 
 
@@ -312,29 +320,45 @@ def pdf_font_type(faces):
     return 42
 
 
-def export_images(raster, directory, cfg, title, grid, spacing, faces, source_name):
-    relief = terrain_image(raster, grid, cfg["png_long_edge"])
+def export_images(raster, directory, cfg, title, grid, spacing, faces, source_name, exports, camera=None):
     meta = {"Title": title, "Software": "TopoForge", "Source": cfg["source_url"] or source_name,
             "Credit": cfg["credit"]}
-    cx, cy = grid.transform * (grid.width / 2, grid.height / 2)
+    if camera is None:
+        relief = terrain_image(raster, grid, cfg["png_long_edge"])
+        cx, cy = grid.transform * (grid.width / 2, grid.height / 2)
+        metres_per_px = float(spacing[0][grid.height // 2]) * grid.width / relief.width
+    else:
+        with Image.open(raster) as image:
+            relief = image.convert("RGBA")
+        if not relief.getchannel("A").getbbox():
+            raise ValueError("当前视角看不到地形表面，请提高俯角或检查地形的渲染可见性。")
+        edge = cfg["png_long_edge"]
+        size = (edge, max(1, round(edge * .75)))
+        if relief.size != size:  # Blender's minimum internal render dimension is four pixels.
+            relief = relief.resize(size, Image.Resampling.LANCZOS)
+        cx, cy = camera["target_xy_m"]
+        metres_per_px = None
+        meta["View"] = f"{camera['azimuth']:g}°/{camera['elevation']:g}°"
     lon, lat = Transformer.from_crs(grid.crs.to_wkt(), 4326, always_xy=True).transform(cx, cy)
-    metres_per_px = float(spacing[0][grid.height // 2]) * grid.width / relief.width
     footer = footer_layout(relief.width, metres_per_px, lon, lat, title, cfg, faces)
     map_x = (footer.width - relief.width) // 2
     pdf_type = pdf_font_type(faces) if "pdf" in cfg["formats"] else 42
     with mpl.rc_context({"svg.fonttype": "path", "svg.image_inline": True, "svg.hashsalt": "TopoForge",
                          "pdf.fonttype": pdf_type, "pdf.use14corefonts": False, "text.usetex": False,
                          "savefig.bbox": None, "image.composite_image": False}):
-        for fmt in cfg["formats"]:
+        for fmt, pair in exports.items():
+            clean, preview = directory / pair["clean"], directory / pair["annotated"]
             if fmt == "png":
-                save_pngs(directory, relief, footer, map_x, meta)
+                save_pngs(clean, preview, relief, footer, map_x, meta)
             else:
-                save_vector(directory / f"terrain.{fmt}", relief, meta)
-                save_vector(directory / f"preview.{fmt}", relief, meta, footer)
+                save_vector(clean, relief, meta)
+                save_vector(preview, relief, meta, footer)
     geometry = {"title_en": title, "clean_size": list(relief.size),
                 "annotated_size": [footer.width, relief.height + footer.height],
                 "map_box": [map_x, 0, map_x + relief.width, relief.height],
                 "footer_top": relief.height, "divider_x": footer.divider_x, "wordmark": WORDMARK}
+    if footer.scale is None:
+        return geometry, None
     x1, y1, x2, y2 = footer.scale.box
     geometry["scale_box"] = [x1, relief.height + y1, x2, relief.height + y2]
     return geometry, {"length_m": footer.scale.length_m, "bar_px": footer.scale.bar_px,

@@ -29,6 +29,8 @@ RGB 的 NoData 三通道值、独立有效性掩膜和透明通道可以并存�
 
 ## 成果与 QGIS
 
+使用 `--view 225 35` 或在 QGIS 中同时填写两个相机角度，可额外导出视角图。北向地图仍使用原有地理范围和比例尺。QGIS 返回 `VIEW_PNG` 和 `VIEW_PREVIEW_PNG`，选 SVG、PDF 时返回对应格式的键。[视角参数](blender.zh-CN.md#选择观察角度)
+
 默认 PNG。用 `--formats png svg pdf` 导出全部格式，也可只选一种。每种均有纯图 `terrain` 和英文标注图 `preview`。SVG 和 PDF 内嵌地形像素，底栏和比例尺保留为矢量。`--title-en` 设置简短英文地名或拉丁转写，`--title` 设置中文报告地名，`--font` 可指定 TTF、OTF 或 TTC。底栏将图心经纬度放在地名正下方，倍数和光照分别用粗体显示，右边独立放比例尺，分割线外保留 Allura 手写 **TopaForge** 签名。SVG 比例尺组名为 `map-scale`，清单中的 `images.scale_box` 记录其边界，坐标以标注图左上角为原点、以像素为单位。没有可用的拉丁文字地名时，默认标题为 `Terrain Relief`。
 
 在 QGIS 中打开 `white-model.tif` 和同目录的样式，RGB 波段存放亮度。启用彩色时，`color-relief.tif` 提供彩色地图像素。按启用的选项，CLI 返回 `color`、`water_mask`、`cast_shadow`、`model` 或 `elevation` 的相对文件名。`report.md` 和 `report.zh-CN.md` 使用同一组数值。清单记录范围、有效像元、版面几何和文件校验值。

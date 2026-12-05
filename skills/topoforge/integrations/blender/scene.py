@@ -9,6 +9,10 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from camera_view import direction, frame_camera, render_frame
+
 
 def linear_rgba(hex_color):
     srgb = np.array(list(bytes.fromhex(hex_color[1:]))) / 255
@@ -40,6 +44,7 @@ def color_material(material, shader, mesh, xyz, quads, meta, work):
         links.new(texture.outputs["Color"], shader.inputs["Base Color"])
         links.new(texture.outputs["Alpha"], shader.inputs["Alpha"])
         material.name = "Map imagery"
+        material["imagery_credit"] = spec.get("credit", "")
         return
     material.name = "Terrain tint"
     stops = spec["stops"]
@@ -142,29 +147,10 @@ def build_terrain(scene, data, meta, work):
 
 def setup_view(scene, center, size, meta):
     span = size.length
-    eye = Vector((0.7, -1.65, 1.35)).normalized()
-    rotation = (-eye).to_track_quat("-Z", "Y")
-    camera_data = bpy.data.cameras.new("Terrain camera")
-    camera = bpy.data.objects.new("Terrain camera", camera_data)
-    scene.collection.objects.link(camera)
-    camera.location = center + eye * (2 * span)
-    camera.rotation_euler = rotation.to_euler()
-    camera_data.type = "ORTHO"
-    camera_data.sensor_fit = "HORIZONTAL"
-    camera_data.clip_start = max(0.001, span * 0.0001)
-    camera_data.clip_end = max(1.0, span * 6)
-    scene.camera = camera
-    scene.render.resolution_x, scene.render.resolution_y = 1200, 900
-    scene.render.resolution_percentage = 100
-    aspect = scene.render.resolution_x / scene.render.resolution_y
-    right, up = rotation @ Vector((1, 0, 0)), rotation @ Vector((0, 1, 0))
-    width = sum(abs(right[i]) * size[i] for i in range(3))
-    height = sum(abs(up[i]) * size[i] for i in range(3))
-    camera_data.ortho_scale = max(width, aspect * height) * 1.10
-
-    azimuth, altitude = map(math.radians, (meta["azimuth"], meta["altitude"]))
-    sun_dir = Vector((math.sin(azimuth) * math.cos(altitude),
-                      math.cos(azimuth) * math.cos(altitude), math.sin(altitude)))
+    angles = meta.get("view")
+    camera = frame_camera(scene, center, size, angles, meta["map_long_edge"] if angles else 1200)
+    camera_data = camera.data
+    sun_dir = direction(meta["azimuth"], meta["altitude"])
     sun_data = bpy.data.lights.new("Terrain sun", "SUN")
     sun = bpy.data.objects.new("Terrain sun", sun_data)
     scene.collection.objects.link(sun)
@@ -183,6 +169,9 @@ def setup_view(scene, center, size, meta):
         scene.cycles.samples = 24
         scene.cycles.use_denoising = True
     scene.render.image_settings.file_format = "PNG"
+    if angles:
+        scene.render.film_transparent = True
+        scene.render.image_settings.color_mode = "RGBA"
     scene.render.filepath = "//terrain-render.png"
     # Frame large real-metre grids when the file is opened as well as when it renders.
     for screen in bpy.data.screens:
@@ -193,7 +182,7 @@ def setup_view(scene, center, size, meta):
                 space.overlay.show_floor = space.overlay.show_axis_x = space.overlay.show_axis_y = False
                 space.overlay.show_extras = False
                 view = space.region_3d
-                view.view_rotation, view.view_location = rotation, center
+                view.view_rotation, view.view_location = camera.rotation_euler.to_quaternion(), center
                 view.view_distance, view.view_perspective = 1.3 * span, "ORTHO"
 
     # A second scene shares the live mesh, material and sun; F12 uses the map frame.
@@ -231,7 +220,7 @@ def setup_view(scene, center, size, meta):
 
 
 def main():
-    work, destination = map(Path, sys.argv[sys.argv.index("--") + 1:])
+    work, *destinations = map(Path, sys.argv[sys.argv.index("--") + 1:])
     meta = json.loads((work / "model.json").read_text(encoding="utf-8"))
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
@@ -241,10 +230,13 @@ def main():
     with np.load(work / "mesh.npz", allow_pickle=False) as data:
         center, size = build_terrain(scene, data, meta, work)
     setup_view(scene, center, size, meta)
-    bpy.context.preferences.filepaths.save_version = 0
-    result = bpy.ops.wm.save_as_mainfile(filepath=str(destination), compress=True, check_existing=False)
-    if "FINISHED" not in result:
-        raise RuntimeError("Blender did not save the terrain project.")
+    if destinations:
+        bpy.context.preferences.filepaths.save_version = 0
+        result = bpy.ops.wm.save_as_mainfile(filepath=str(destinations[0]), compress=True, check_existing=False)
+        if "FINISHED" not in result:
+            raise RuntimeError("Blender did not save the terrain project.")
+    if meta.get("view"):
+        render_frame(scene, bpy.data.objects["Terrain"], center, meta["view"], work)
 
 
 if __name__ == "__main__":

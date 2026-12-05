@@ -29,6 +29,8 @@ Water defaults to `#BFDEE4` and plain land to `#F6F3E9`. Change them with `--wat
 
 ## Deliverables and QGIS
 
+Add `--view 225 35` or enter both camera angles in QGIS for additional camera images. The map files retain their geographic extent and scale bar. QGIS returns camera files as `VIEW_PNG` and `VIEW_PREVIEW_PNG`, with corresponding SVG and PDF keys for selected formats. [Camera settings](blender.md#choose-a-camera-view)
+
 PNG is the default. Use `--formats png svg pdf` for all editions or select one extension. Every selected format has a clean `terrain` file and an annotated `preview` file. SVG and PDF embed terrain pixels with vector footer lettering and scale. Use `--title-en` for a short English or transliterated heading, `--title` for the local report and `--font` for an optional TTF, OTF or TTC. The built-in footer places coordinates below the title, bold relief and light values on separate rows, the scale beside them and the Allura **TopaForge** signature beyond the divider. The SVG scale is the `map-scale` group. Its bounds are recorded in `images.scale_box` in pixels from the annotated page’s top-left corner. With no usable Latin-script heading, the default is `Terrain Relief`.
 
 Open `white-model.tif` with the adjacent QGIS style. It stores RGB brightness. When color is enabled, `color-relief.tif` supplies the colored terrain pixels. The CLI returns the relative filenames for `color`, `water_mask`, `cast_shadow`, `model` or `elevation` when produced. `report.md` and `report.zh-CN.md` share the same render values. The manifest records bounds, valid-pixel counts, page geometry and product checksums.

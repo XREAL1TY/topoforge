@@ -43,6 +43,69 @@ class ModelMapTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         return Path(json.loads(result.stdout)["directory"])
 
+    def test_orthographic_views_keep_map_pixels_and_follow_saved_materials(self):
+        try:
+            binary, _ = blender_export.runtime()
+        except (OSError, ValueError) as exc:
+            self.skipTest(str(exc))
+        settings = ("--target-crs", "source", "--formats", "png", "svg", "pdf")
+        southwest = self.render("render", self.dem, *settings, "--view", 225, 35, "--blender")
+        northeast = self.render("render", self.dem, "--config", southwest / "config.json",
+                                "--view", 45, 35, "--no-blender")
+        self.assertFalse((northeast / "terrain.blend").exists())
+        for filename in ("white-model.tif", "terrain.png", "preview.png"):
+            self.assertEqual((northeast / filename).read_bytes(), (southwest / filename).read_bytes())
+        for folder, azimuth in ((southwest, 225), (northeast, 45)):
+            manifest = json.loads((folder / "manifest.json").read_text())
+            view = manifest["view"]
+            self.assertEqual((view["azimuth"], view["elevation"]), (azimuth, 35))
+            dx, dy, dz = np.subtract(view["camera_local_xyz"], view["target_local_xyz"])
+            self.assertAlmostEqual(np.degrees(np.arctan2(dx, dy)) % 360, azimuth, places=3)
+            self.assertAlmostEqual(np.degrees(np.arctan2(dz, np.hypot(dx, dy))), 35, places=3)
+            for fmt, pair in view["exports"].items():
+                self.assertEqual(pair, {"clean": f"view.{fmt}", "annotated": f"view-preview.{fmt}"})
+                for name in pair.values():
+                    self.assertEqual(manifest["sha256"][name], hashlib.sha256((folder / name).read_bytes()).hexdigest())
+            svg = (folder / "view-preview.svg").read_text()
+            self.assertIn('id="view-value"', svg)
+            self.assertNotIn('id="map-scale"', svg)
+            self.assertIn('id="map-scale"', (folder / "preview.svg").read_text())
+            with Image.open(folder / "view.png") as raw, Image.open(folder / "view-preview.png") as plate:
+                self.assertEqual(raw.text["View"], f"{azimuth}°/35°")
+                np.testing.assert_array_equal(np.asarray(raw), np.asarray(plate.crop(view["images"]["map_box"])))
+                left, top, right, bottom = raw.getchannel("A").getbbox()
+                self.assertTrue(0 < left < right < raw.width and 0 < top < bottom < raw.height)
+
+        # A user's material, modifier and object name must survive loading and changing the camera.
+        saved = self.root / "changed.blend"
+        shutil.copyfile(southwest / "terrain.blend", saved)
+        edit = ("import bpy; o=bpy.data.objects['Terrain']; o.name='Edited'; "
+                "o.location.x += 30; m=o.modifiers.new('Raise','DISPLACE'); m.direction='Z'; m.strength=8; m.mid_level=0; "
+                "o.active_material.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(0.01,0.02,0.9,1); "
+                "bpy.context.preferences.filepaths.save_version=0; bpy.ops.wm.save_as_mainfile(filepath=bpy.data.filepath)")
+        subprocess.run([binary, "-b", "--factory-startup", "--disable-autoexec", str(saved),
+                        "--python-exit-code", "1", "--python-expr", edit], check=True, capture_output=True)
+        digest = hashlib.sha256(saved.read_bytes()).digest()
+        overhead = self.render("from-blend", saved, "--object", "Edited", "--view", 275, 90)
+        view = json.loads((overhead / "manifest.json").read_text())["view"]
+        original = json.loads((southwest / "manifest.json").read_text())["view"]
+        self.assertEqual((view["azimuth"], view["elevation"]), (0, 90))
+        np.testing.assert_allclose(view["target_local_xyz"][:2], view["camera_local_xyz"][:2])
+        delta = np.subtract(view["target_local_xyz"], original["target_local_xyz"])
+        np.testing.assert_allclose(delta, [30, 0, 24], atol=1e-3)
+        with Image.open(overhead / "view.png") as im:
+            rgba = np.asarray(im)
+            colors = rgba[rgba[:, :, 3] > 200].mean(axis=0)
+            self.assertGreater(colors[2], colors[0] + 35)
+        # Replaying the resolved sun/scale must hit the trace made with inherited settings.
+        cache = self.root / "topoforge/cache/render"
+        surfaces = {p: p.stat().st_mtime_ns for p in cache.rglob("surface.tif")}
+        self.assertTrue(surfaces)
+        replay = self.render("from-blend", saved, "--config", overhead / "config.json", "--view", 45, 35)
+        self.assertEqual(surfaces, {p: p.stat().st_mtime_ns for p in cache.rglob("surface.tif")})
+        self.assertEqual((overhead / "cast-shadow.tif").read_bytes(), (replay / "cast-shadow.tif").read_bytes())
+        self.assertEqual(hashlib.sha256(saved.read_bytes()).digest(), digest)
+
     def test_ridge_shadows_reverse_and_follow_saved_mesh_edits(self):
         try:
             binary, _ = blender_export.runtime()

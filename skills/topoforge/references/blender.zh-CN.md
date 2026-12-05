@@ -23,3 +23,16 @@ node "$HOME/.agents/skills/topoforge/scripts/topoforge.mjs" from-blend "topoforg
 先保存地形编辑。输入为带 `origin_m` 和 `crs_wkt` 的独立 TopoForge 地形网格。物体改名后用 `--object` 指定。新模型内含网格，旧场景可用同目录的 `white-model.tif`，或通过 `--grid` 指定模型原投影下的北向 GeoTIFF。显式提供的网格可设置输出画框。
 
 程序在每个像元中心垂直向下取修改器生效后的表面，再检验朝太阳的方向是否有山体阻挡。默认继承太阳的实际方向和地形的 Z 缩放，可用 `--azimuth`、`--altitude`、`--z-factor` 覆盖。命令行或配置决定成图配色。随地图交付独立的 `cast-shadow.tif`，0 表示无遮挡，1 表示山体遮挡，255 表示没有地形面。清单记录模型和数据来源。[配色、水体与地图成果](map-settings.zh-CN.md)
+
+## 选择观察角度
+
+`--view AZIMUTH ELEVATION` 将正交相机对准地形中心。第一个角度是相机所在的方位，从网格北顺时针量 0–360°。第二个角度从水平面量起，范围为 0–90°。`225 35` 表示从西南侧俯看 35°，`45 35` 表示从东北侧以相同俯角观察。正上方俯视（90°）时图像北朝上，记录的方位角为 0°。Blender 会按夸张后的地形范围取景并留出边距。从完全平坦地形的正侧面观察时，表面可能不可见。
+
+```bash
+node "$HOME/.agents/skills/topoforge/scripts/topoforge.mjs" render "topoforge/data/dem.tif" --view 225 35 --blender
+node "$HOME/.agents/skills/topoforge/scripts/topoforge.mjs" from-blend "topoforge/outputs/previous-edition/terrain.blend" --view 45 35 --formats png svg pdf
+```
+
+两个命令都会按选定格式额外输出纯图 `view` 和英文标注图 `view-preview`。量距与空间叠加使用带比例尺的北向地图。视角图底栏分行显示 `Relief`、`Light` 和 `View`。从 DEM 出图时，`--view` 调用本地 Blender，加 `--blender` 可保存已摆好相机的模型。从已保存的场景出图时，相机呈现编辑后的网格和场景材质。地图配色选项用于北向栅格。太阳方向和地形 Z 缩放默认沿用场景，也可单独指定。
+
+JSON 配置用 `"view": [225, 35]` 保存视角，命令行的 `--view` 可以覆盖它。命令返回的 `view_exports` 给出文件名。清单里的 `view` 记录相机角度、目标位置、取景范围和成果文件。换角度时可复用已有高程、光照和模型投影缓存。

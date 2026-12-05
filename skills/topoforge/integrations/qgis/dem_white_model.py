@@ -139,6 +139,10 @@ class DemWhiteModel(QgsProcessingAlgorithm):
                           options=["沿用配置（默认关闭）", "导出 .blend", "关闭"], defaultValue=0))
         self.addParameter(QgsProcessingParameterNumber("MESH_LONG_EDGE", "网格长边采样点数（留空沿用配置）",
                           type=QgsProcessingParameterNumber.Integer, minValue=2, optional=True))
+        self.addParameter(QgsProcessingParameterNumber("VIEW_AZIMUTH", "展示相机方位角（自网格北顺时针，与俯角一起填写）",
+                          type=QgsProcessingParameterNumber.Double, minValue=0, maxValue=360, optional=True))
+        self.addParameter(QgsProcessingParameterNumber("VIEW_ELEVATION", "展示相机俯角（水平 0°，北向正俯视 90°）",
+                          type=QgsProcessingParameterNumber.Double, minValue=0, maxValue=90, optional=True))
         self.addOutput(QgsProcessingOutputRasterLayer("RELIEF", "地形白模"))
         self.addOutput(QgsProcessingOutputRasterLayer("COLOR_RELIEF", "彩色地形"))
         self.addOutput(QgsProcessingOutputRasterLayer("MAPPED_WATER", "已对齐的水体掩膜"))
@@ -148,6 +152,8 @@ class DemWhiteModel(QgsProcessingAlgorithm):
         for fmt, (clean, annotated) in FORMAT_OUTPUTS.items():
             self.addOutput(QgsProcessingOutputFile(annotated, f"英文标注 {fmt.upper()}"))
             self.addOutput(QgsProcessingOutputFile(clean, f"无标注 {fmt.upper()}"))
+            self.addOutput(QgsProcessingOutputFile(f"VIEW_{fmt.upper()}", f"自定义视角 {fmt.upper()}"))
+            self.addOutput(QgsProcessingOutputFile(f"VIEW_PREVIEW_{fmt.upper()}", f"标注视角 {fmt.upper()}"))
 
     def processAlgorithm(self, parameters, context, feedback):
         layer = self.parameterAsRasterLayer(parameters, "DEM", context)
@@ -198,6 +204,12 @@ class DemWhiteModel(QgsProcessingAlgorithm):
         if not scene and parameters.get("MESH_LONG_EDGE") not in (None, ""):
             samples = self.parameterAsInt(parameters, "MESH_LONG_EDGE", context)
             args.extend(["--mesh-long-edge", str(samples)])
+        angles = [self.parameterAsDouble(parameters, key, context) for key in ("VIEW_AZIMUTH", "VIEW_ELEVATION")
+                  if parameters.get(key) not in (None, "")]
+        if len(angles) == 1:
+            raise QgsProcessingException("请同时填写展示相机的方位角和俯角。")
+        if angles:
+            args.extend(["--view", *map(str, angles)])
         # QGIS can resolve an absent optional multi-enum to index 0. Only an
         # explicit selection should override formats supplied by the saved config.
         if parameters.get("FORMATS") not in (None, "", []):
@@ -231,4 +243,7 @@ class DemWhiteModel(QgsProcessingAlgorithm):
             clean, annotated = FORMAT_OUTPUTS[fmt]
             outputs[clean] = str(result / pair["clean"])
             outputs[annotated] = str(result / pair["annotated"])
+        for fmt, pair in manifest.get("view", {}).get("exports", {}).items():
+            outputs[f"VIEW_{fmt.upper()}"] = str(result / pair["clean"])
+            outputs[f"VIEW_PREVIEW_{fmt.upper()}"] = str(result / pair["annotated"])
         return outputs
