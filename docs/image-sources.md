@@ -6,6 +6,7 @@ The offline examples include the numerical DEMs, local water masks, render setti
 
 | Preview | Inputs |
 | --- | --- |
+| [Yosemite elevation colors and fonts](images/yosemite-elevation-styles.png) | USGS 3DEP 10 m bare-earth terrain with five fixed color stops, shown as a gradient and as elevation bands. Both panels use identical light and fonts. [Data and preset](../examples/yosemite/SOURCE.md#custom-elevation-style) |
 | [Yosemite camera views](images/yosemite-views.png) | The bundled USGS 3DEP 10 m DEM with ESA WorldCover 2021 water. Blender views from 225° and 45° share the same sun, 35° camera elevation and 2× terrain. [Settings and sources](../examples/yosemite/SOURCE.md#camera-comparison) |
 | [Roman Ravenna camera views](images/ravenna-roman-views.png) | Michele Abballe’s terrain and water reconstructions, c. 100 CE, at 50 m and 3× relief. The two camera renders use the same material and framing scale. [Settings, sources and CC BY 4.0 attribution](../examples/ravenna-roman/SOURCE.md#camera-comparison) |
 | [Roman rivers and lagoons](images/ravenna-roman-water.png) | Michele Abballe’s archaeological surface for c. 100 CE, averaged to 50 m, and his Roman-period river lines and lagoon polygons. The GeoTIFFs and map are CC BY 4.0 derivatives. [Sources and processing](../examples/ravenna-roman/SOURCE.md) |

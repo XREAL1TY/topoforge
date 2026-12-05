@@ -45,6 +45,15 @@ node skills/topoforge/scripts/topoforge.mjs render examples/yosemite/yosemite-10
 node skills/topoforge/scripts/topoforge.mjs render examples/yosemite/yosemite-10m.tif --config examples/yosemite/water.json --out outputs/yosemite-views --view 45 35
 ```
 
+## Custom elevation style
+
+The preset colors the 10 m USGS grid at 1,200, 1,550, 1,950, 2,200 and 2,400 m. The gallery compares the annotated PNGs with the same northwest sun and 2× relief. It uses the included serif and mono font families and the Allura signature. Change a height, HEX color or font in the preset and rerun either edition. [Preset](elevation-style.json) · [Comparison](../../docs/images/yosemite-elevation-styles.png)
+
+```bash
+node skills/topoforge/scripts/topoforge.mjs render examples/yosemite/yosemite-10m.tif --config examples/yosemite/elevation-style.json --color-mode linear --out outputs/yosemite-styles
+node skills/topoforge/scripts/topoforge.mjs render examples/yosemite/yosemite-10m.tif --config examples/yosemite/elevation-style.json --color-mode bands --out outputs/yosemite-styles
+```
+
 ## Data licenses
 
 The 10 m data are from the U.S. Geological Survey 3D Elevation Program (3DEP) and are in the public domain. [USGS catalog record](https://data.usgs.gov/datacatalog/data/USGS%3A3a81321b-c153-416f-98b7-cc8e5f0e17c3)

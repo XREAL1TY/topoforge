@@ -1,0 +1,20 @@
+{
+  "title_en": "Yosemite Valley",
+  "target_crs": "EPSG:32611",
+  "resolution": 10,
+  "resampling": "average",
+  "z_factor": 2,
+  "color_stops": [
+    [1200, "#F2DEB7"],
+    [1550, "#ACC9AF"],
+    [1950, "#568B87"],
+    [2200, "#C69378"],
+    [2400, "#F0E7D9"]
+  ],
+  "color_mode": "bands",
+  "title_font": "serif",
+  "label_font": "mono",
+  "bold_font": "mono",
+  "signature_font": "allura",
+  "png_long_edge": 1000
+}

@@ -83,12 +83,20 @@ Code and assets in the installed bundle are read-only during a render. The depen
 | Grayscale relief | Default 3× relief and northwest light, adjustable with `--z-factor`, `--azimuth`, `--altitude`, `--shadow`, `--highlight` and `--gamma` |
 | Smoother display | Set a coarser metric grid with `--resolution 30 --resampling average`. `display-dem.tif` stores the averaged elevations in meters |
 | Natural, olive or lavender tints | `--palette natural`, `atlas`, `lavender`, a quoted hex color, or a comma-separated ramp. `--color-range` sets its height limits |
+| Colors at specific elevations | Repeat `--color-stop METRES '#RRGGBB'` and choose `--color-mode linear` or `bands`. Heights are in metres before vertical exaggeration |
+| Footer lettering | Set `--title-font`, `--label-font`, `--bold-font` and `--signature-font` to bundled families or local font files. The default signature is Allura |
 | Observed colors | `--texture topoforge/data/true-color.tif` aligns a registered 8-bit RGB/RGBA image. Use `--shade-strength` to mix in relief |
 | Blue water and warm white plains | `--palette natural --water-plains`. The first run fetches regional ESA WorldCover 2021 permanent water. For offline or historical maps supply `--water-mask topoforge/data/water.tif` (0 land, 1 water, 255 or NoData unknown) |
 | Selected formats | `--formats png svg pdf`. Each selected format has clean `terrain` and annotated `preview` files. The handwritten TopaForge signature, divider and scale occupy the English footer |
 | QGIS and Blender | Open `white-model.tif` or `color-relief.tif` in QGIS. Use `--blender` for an editable `terrain.blend`, or `from-blend` for a north-up map and `cast-shadow.tif` |
 
 ![Hukou terrain in four color treatments](docs/images/colors.png)
+
+## Custom elevation colors and fonts
+
+Both Yosemite maps use the same five elevation stops, terrain and lighting. On the left the colors blend between stops. On the right the next color starts exactly at each marked elevation. The titles use a serif face, coordinates and values use monospace, and the signature uses Allura. [Editable preset](examples/yosemite/elevation-style.json) · [Reproduce the comparison](examples/yosemite/SOURCE.md#custom-elevation-style)
+
+![Yosemite with continuous elevation colors and discrete bands, with five elevation stops shown below](docs/images/yosemite-elevation-styles.png)
 
 ## Water maps
 
@@ -193,4 +201,4 @@ The code and project documentation use the MIT License. The sample DEMs and thei
 
 Michele Abballe’s Roman terrain and water reconstructions, the Austrian elevation sample and ESA WorldCover water masks use CC BY 4.0. [Ravenna sources and modifications](examples/ravenna-roman/SOURCE.md) · [Austrian elevation](https://doi.org/10.48677/2f9fe78a-eefb-43c2-8688-b5acfa0d132f) · [WorldCover](https://doi.org/10.5281/zenodo.7254221)
 
-The signature uses Allura by Robert Leuschke, bundled under the SIL Open Font License 1.1. [Allura source](https://github.com/googlefonts/allura/tree/38a78b41510a10b1129c50fa5177b642bd2b4a19) · [Font license](skills/topoforge/assets/fonts/OFL.txt)
+The default signature uses Allura by Robert Leuschke, bundled under the SIL Open Font License 1.1. [Allura source](https://github.com/googlefonts/allura/tree/38a78b41510a10b1129c50fa5177b642bd2b4a19) · [Font license](skills/topoforge/assets/fonts/OFL.txt)

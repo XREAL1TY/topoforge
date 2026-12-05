@@ -83,12 +83,20 @@ node "$HOME/.agents/skills/topoforge/scripts/topoforge.mjs" render "topoforge/da
 | 灰度白模 | 默认 3 倍夸张和西北光。用 `--z-factor`、`--azimuth`、`--altitude`、`--shadow`、`--highlight`、`--gamma` 调整 |
 | 平滑展示 | 用 `--resolution 30 --resampling average` 等较粗的米制网格先对高程取平均，`display-dem.tif` 保存平均后的米制海拔 |
 | 自然色、橄榄赭黄、紫灰或自选色 | `--palette natural`、`atlas`、`lavender`，也可用带引号的单色或逗号分隔的渐变。`--color-range` 固定海拔范围 |
+| 按海拔指定颜色 | 重复 `--color-stop 米数 '#RRGGBB'`，用 `--color-mode linear` 连续渐变或 `bands` 分带。海拔采用夸张前的米数 |
+| 自定义底栏字体 | 用 `--title-font`、`--label-font`、`--bold-font`、`--signature-font` 选择内置字族或本地字体文件，签名默认使用 Allura |
 | 实景色 | `--texture topoforge/data/true-color.tif` 对齐配准好的 8 位 RGB/RGBA 影像，`--shade-strength` 调整起伏明暗 |
 | 浅蓝水体和柔白平原 | `--palette natural --water-plains`。首次获取对应区域 ESA WorldCover 2021 永久水体。离线或历史制图可传 `--water-mask topoforge/data/water.tif`，0 为陆地、1 为水体、255 或 NoData 为未知 |
 | 格式和标注 | `--formats png svg pdf`。每种所选格式都有纯图 `terrain` 与英文标注版 `preview`。底栏保留手写 TopaForge 字标、分割线和比例尺 |
 | QGIS 与 Blender | QGIS 可打开 `white-model.tif` 或 `color-relief.tif`。用 `--blender` 导出可编辑的 `terrain.blend`，用 `from-blend` 获得北向地图和独立的 `cast-shadow.tif` |
 
 ![壶口地形的四种配色](docs/images/colors.png)
+
+## 自定义海拔配色与字体
+
+两幅优胜美地地图使用同样的五个海拔色标、地形和光照。左图在色标之间渐变，右图每达到一个分界海拔就换色。地名用衬线字体，坐标与数值用等宽字体，签名使用 Allura。[可编辑配置](examples/yosemite/elevation-style.json) · [复现对比图](examples/yosemite/SOURCE.zh-CN.md#自定义海拔样式)
+
+![优胜美地连续渐变与海拔分带对比，下方标有五个海拔色标](docs/images/yosemite-elevation-styles.png)
 
 ## 水体设色样例
 
@@ -193,4 +201,4 @@ TopoForge 的代码和项目文档采用 MIT 许可。示例 DEM 与衍生地图
 
 Michele Abballe 的罗马时期地形与水系重建、奥地利高程样本和 ESA WorldCover 水体掩膜均采用 CC BY 4.0。[拉文纳数据来源与加工说明](examples/ravenna-roman/SOURCE.zh-CN.md) · [奥地利高程](https://doi.org/10.48677/2f9fe78a-eefb-43c2-8688-b5acfa0d132f) · [WorldCover](https://doi.org/10.5281/zenodo.7254221)
 
-字标使用 Robert Leuschke 设计的 Allura 手写字体，随技能按 SIL 开放字体许可证 1.1 分发。[Allura 源文件](https://github.com/googlefonts/allura/tree/38a78b41510a10b1129c50fa5177b642bd2b4a19) · [字体许可中文参考译本](skills/topoforge/assets/fonts/OFL.zh-CN.md)
+默认字标使用 Robert Leuschke 设计的 Allura 手写字体，随技能按 SIL 开放字体许可证 1.1 分发。[Allura 源文件](https://github.com/googlefonts/allura/tree/38a78b41510a10b1129c50fa5177b642bd2b4a19) · [字体许可中文参考译本](skills/topoforge/assets/fonts/OFL.zh-CN.md)

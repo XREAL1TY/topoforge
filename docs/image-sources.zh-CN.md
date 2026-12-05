@@ -6,6 +6,7 @@
 
 | 预览 | 输入 |
 | --- | --- |
+| [优胜美地海拔配色与字体](images/yosemite-elevation-styles.png) | USGS 3DEP 10 米裸地高程与五个固定色标，分别生成渐变和海拔分带，光照与字体相同。[数据与配置](../examples/yosemite/SOURCE.zh-CN.md#自定义海拔样式) |
 | [优胜美地视角对比](images/yosemite-views.png) | 随附的 USGS 3DEP 10 米 DEM 与 ESA WorldCover 2021 水体。Blender 相机分别在 225° 和 45° 方位，均以 35° 俯角拍摄，光照和 2 倍垂直夸张相同。[参数与数据来源](../examples/yosemite/SOURCE.zh-CN.md#视角对比) |
 | [罗马拉文纳视角对比](images/ravenna-roman-views.png) | Michele Abballe 重建的约公元 100 年地形与水系，50 米网格、3 倍夸张。两张相机渲染共用材质和取景比例。[参数、来源与 CC BY 4.0 署名](../examples/ravenna-roman/SOURCE.zh-CN.md#视角对比) |
 | [罗马时期的河流与潟湖](images/ravenna-roman-water.png) | Michele Abballe 重建的约公元 100 年地表，平均到 50 米网格，叠加其罗马时期河道线和潟湖面。加工后的 GeoTIFF 与地图采用 CC BY 4.0。[数据来源与处理](../examples/ravenna-roman/SOURCE.zh-CN.md) |

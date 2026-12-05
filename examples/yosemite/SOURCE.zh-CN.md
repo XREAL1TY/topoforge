@@ -45,6 +45,15 @@ node skills/topoforge/scripts/topoforge.mjs render examples/yosemite/yosemite-10
 node skills/topoforge/scripts/topoforge.mjs render examples/yosemite/yosemite-10m.tif --config examples/yosemite/water.json --out outputs/yosemite-views --view 45 35
 ```
 
+## 自定义海拔样式
+
+配置用 1200、1550、1950、2200、2400 米五个色标为 USGS 10 米地形设色。图库对比两张英文标注 PNG，均使用西北光照和 2 倍垂直夸张，字体选择内置衬线、等宽字族与 Allura 签名。可以直接在配置中修改海拔、HEX 色值或字体，再运行下面任一命令。[配置](elevation-style.json) · [对比图](../../docs/images/yosemite-elevation-styles.png)
+
+```bash
+node skills/topoforge/scripts/topoforge.mjs render examples/yosemite/yosemite-10m.tif --config examples/yosemite/elevation-style.json --color-mode linear --out outputs/yosemite-styles
+node skills/topoforge/scripts/topoforge.mjs render examples/yosemite/yosemite-10m.tif --config examples/yosemite/elevation-style.json --color-mode bands --out outputs/yosemite-styles
+```
+
 ## 数据许可
 
 10 米数据来自美国地质调查局 3D Elevation Program（3DEP），属于公有领域。[USGS 数据目录](https://data.usgs.gov/datacatalog/data/USGS%3A3a81321b-c153-416f-98b7-cc8e5f0e17c3)
