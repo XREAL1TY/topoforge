@@ -18,4 +18,4 @@
 
 本次导出的纯地形图和标注图为 {image_files}。
 
-纯地形图的地图区域为 {images[clean_size][0]} × {images[clean_size][1]} 像素，标注版使用同一底图，连同底栏为 {images[annotated_size][0]} × {images[annotated_size][1]} 像素。图心经纬度并排放在英文地名 {images[title_en]} 正下方。渲染参数分两行显示为“Relief {cfg[z_factor]:g}X”和“Light {cfg[azimuth]:g}°/{cfg[altitude]:g}°”，数值用黑色粗体。光照的两个角依次为方位角和高度角。参数右侧的独立比例尺对应图心地面距离 {scale[length_m]:g} 米。分割线右侧为独立的手写体 {images[wordmark]} 字标。`config.json` 可直接作为下次运行的配置。
+纯地形图的地图区域为 {images[clean_size][0]} × {images[clean_size][1]} 像素，标注版使用同一底图，连同底栏为 {images[annotated_size][0]} × {images[annotated_size][1]} 像素。图心经纬度并排放在英文地名 {images[title_en]} 正下方。渲染参数分两行显示为“Relief {cfg[z_factor]:g}X”和“Light {cfg[azimuth]:g}°/{cfg[altitude]:g}°”，数值用黑色粗体。光照的两个角依次为方位角和高度角。参数右侧的独立比例尺对应图心地面距离 {scale[length_m]:g} 米。分割线右侧为独立的 {images[wordmark]} 字标。`config.json` 可直接作为下次运行的配置。

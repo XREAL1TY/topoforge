@@ -44,6 +44,79 @@ class ReliefTests(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stderr)
         return json.loads(run.stdout)
 
+    def test_elevation_stops_use_metres_and_include_band_lower_bounds(self):
+        row = [-20, -10, -5, -1, 0, 20, 39, 40, 50, -9999]
+        self.write_dem(np.tile(np.array(row, dtype="float32"), (6, 1)), nodata=-9999)
+        bands = Path(self.render("--color-stop", "-10", "#000000", "--color-stop", "0", "#c86432",
+                                 "--color-stop", "40", "#1040D2", "--color-mode", "bands",
+                                 "--shade-strength", "0", "--z-factor", "6")["directory"])
+        lo, mid, hi = [0, 0, 0], [200, 100, 50], [16, 64, 210]
+        with rio.open(bands / "color-relief.tif") as raster:
+            np.testing.assert_array_equal(raster.read()[:, 2, :-1].T, [lo]*4 + [mid]*3 + [hi]*2)
+            np.testing.assert_array_equal(raster.dataset_mask()[2], [255]*9 + [0])
+        config = bands / "config.json"
+        linear = self.render("--config", str(config), "--color-mode", "linear")
+        self.assertEqual(linear["tiles_rendered"], 0)
+        folder = Path(linear["directory"])
+        with rio.open(folder / "color-relief.tif") as raster:
+            np.testing.assert_array_equal(raster.read()[:, 2, [2, 4, 5, 7]].T, [[100, 50, 25], mid, [108, 82, 130], hi])
+        self.assertEqual((bands / "white-model.tif").read_bytes(), (folder / "white-model.tif").read_bytes())
+        named = Path(self.render("--config", str(config), "--palette", "atlas")["directory"])
+        color = json.loads((named / "manifest.json").read_text())["color"]
+        self.assertEqual(color["palette"], "atlas")
+        self.assertNotIn("stops_m", color)
+
+    def test_footer_font_roles_embed_and_replay_from_a_relative_path(self):
+        import matplotlib
+
+        self.write_dem(np.arange(60, dtype="float32").reshape(6, 10))
+        fonts = Path(matplotlib.get_data_path()) / "fonts/ttf"
+        style = self.root / "style"
+        style.mkdir()
+        heading = style / "Local Heading.ttf"
+        heading.write_bytes((fonts / "DejaVuSerif-Bold.ttf").read_bytes())
+        preset = style / "edition.json"
+        preset.write_text(json.dumps(dict(title_font=heading.name, label_font="mono", bold_font="mono",
+                                          signature_font="serif", formats=["png", "svg", "pdf"])))
+        first = Path(self.render("--config", str(preset))["directory"])
+        config = first / "config.json"
+        self.assertEqual((first / json.loads(config.read_text())["title_font"]).resolve(), heading)
+        self.assertEqual(self.render("--config", str(config))["status"], "existing")
+        svg = ET.parse(first / "preview.svg")
+        href = "{http://www.w3.org/1999/xlink}href"
+        for group, face in (("place-title", "DejaVuSerif-Bold"), ("map-center", "DejaVuSansMono"),
+                            ("light-value", "DejaVuSansMono-Bold"), ("wordmark", "DejaVuSerif")):
+            glyphs = [e.get(href) for e in svg.find(f".//*[@id='{group}']").iter() if e.get(href)]
+            self.assertTrue(glyphs and all(g.startswith("#" + face + "-") for g in glyphs), (group, glyphs))
+        self.assertIn("TopaForge", PdfReader(first / "preview.pdf").pages[0].extract_text())
+        heading.write_bytes((fonts / "DejaVuSans-Bold.ttf").read_bytes())
+        changed = self.render("--config", str(config))
+        other = Path(changed["directory"])
+        self.assertNotEqual(other, first)
+        self.assertEqual(changed["tiles_rendered"], 0)
+        self.assertEqual((other / "terrain.png").read_bytes(), (first / "terrain.png").read_bytes())
+        self.assertNotEqual((other / "preview.png").read_bytes(), (first / "preview.png").read_bytes())
+        meta = json.loads((other / "manifest.json").read_text())["fonts"]
+        self.assertEqual(meta["title"]["sha256"], hashlib.sha256(heading.read_bytes()).hexdigest())
+
+    def test_invalid_elevation_styles_fail_before_publishing(self):
+        self.write_dem(np.ones((6, 8), dtype="float32"))
+        for options, expected in (
+            (["--color-stop", "10", "#111111", "--color-stop", "10", "#222222"], "color_stops"),
+            (["--color-stop", "nan", "#111111"], "color_stops"),
+            (["--color-stop", "-2", "#12XX34"], "color_stops"),
+            (["--palette", "natural", "--color-stop", "2", "#112233"], "--color-stop"),
+            (["--bold-font", "allura"], "--bold-font"),
+            (["--bold-font", str(self.source)], "无法读取粗体字体"),
+        ):
+            with self.subTest(options=options):
+                result = subprocess.run([sys.executable, str(RUNNER), "render", str(self.source), *options],
+                                        cwd=self.root, capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(expected, result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+        self.assertFalse(list((self.root / "topoforge/outputs").glob("white-model-*")))
+
     def test_tiling_and_holes_match_single_window(self):
         # Both 3x3 boundaries and the renderer's 512-pixel read boundaries cut hills.
         rows, cols = np.mgrid[:727, :1589]

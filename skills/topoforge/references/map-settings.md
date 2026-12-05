@@ -27,11 +27,35 @@ Add `--water-plains` to color permanent water pale blue and broad flat land warm
 
 Water defaults to `#BFDEE4` and plain land to `#F6F3E9`. Change them with `--water-color` and `--plain-color`. The plain tint uses local slope and the rise or drop toward eight nearby samples. Its default strength is greatest below 3° and fades to zero at 6°. Adjust the limit with `--plain-slope` and the surrounding distance with `--plain-radius` (default 250 m).
 
+## Elevation stops
+
+Custom stops anchor colors to unexaggerated working elevations in metres. Enter them in strictly increasing order. Heights below the first stop or above the last use the nearest endpoint color. `linear` interpolates in RGB between adjacent stops. In `bands` mode an exact boundary takes the new band's color. A stop at 1,550 m followed by one at 2,050 m therefore covers 1,550 m up to, but excluding, 2,050 m.
+
+```bash
+node "$HOME/.agents/skills/topoforge/scripts/topoforge.mjs" render "topoforge/data/dem.tif" --color-stop 0 '#F2DEB7' --color-stop 450 '#ACC9AF' --color-stop 1800 '#568B87' --color-mode bands --title-font serif --label-font mono
+```
+
+A preset stores the same settings as `"color_stops": [[0, "#F2DEB7"], [450, "#ACC9AF"], [1800, "#568B87"]]` and `"color_mode": "bands"`. CLI stops replace the preset’s base palette, range or imagery. The stops define the range themselves. For exact HEX values in the valid cells of `color-relief.tif`, select `--shade-strength 0 --no-water-plains`. The map preserves NoData. New Blender terrains include an editable color ramp for the same elevations. On a saved model these options style the north-up map, while its camera uses the saved material.
+
+## Footer fonts
+
+| Option | Text it controls |
+| --- | --- |
+| `--font` | Base family for the title, labels and values. Individual roles can override it |
+| `--title-font` | Place title |
+| `--label-font` | Coordinates and the Relief, Light and View labels |
+| `--bold-font` | Parameter values and ruler distance. Select a bold face or the sans, serif or mono family |
+| `--signature-font` | The TopaForge wordmark. The default is Allura |
+
+Use the portable family names `sans`, `serif`, `mono` or `allura`, or give a local TTF, OTF or TTC path (first face). A preset resolves font files relative to itself. For example, `"title_font": "fonts/Map Title.otf"` and `"signature_font": "allura"` can travel with the project. These settings apply to annotated north-up maps and camera views in PNG, SVG and PDF. The manifest records each selected font file and its SHA-256 in `fonts`.
+
 ## Deliverables and QGIS
 
 Add `--view 225 35` or enter both camera angles in QGIS for additional camera images. The map files retain their geographic extent and scale bar. QGIS returns camera files as `VIEW_PNG` and `VIEW_PREVIEW_PNG`, with corresponding SVG and PDF keys for selected formats. [Camera settings](blender.md#choose-a-camera-view)
 
-PNG is the default. Use `--formats png svg pdf` for all editions or select one extension. Every selected format has a clean `terrain` file and an annotated `preview` file. SVG and PDF embed terrain pixels with vector footer lettering and scale. Use `--title-en` for a short English or transliterated heading, `--title` for the local report and `--font` for an optional TTF, OTF or TTC. The built-in footer places coordinates below the title, bold relief and light values on separate rows, the scale beside them and the Allura **TopaForge** signature beyond the divider. The SVG scale is the `map-scale` group. Its bounds are recorded in `images.scale_box` in pixels from the annotated page’s top-left corner. With no usable Latin-script heading, the default is `Terrain Relief`.
+In QGIS Processing, enter one `METRES #RRGGBB` pair per line under elevation stops and select the color mode. The font fields accept the same local paths and family names as the CLI. Empty fields inherit the preset.
+
+PNG is the default. Use `--formats png svg pdf` for all editions or select one extension. Every selected format has a clean `terrain` file and an annotated `preview` file. SVG and PDF embed terrain pixels with vector footer lettering and scale. Use `--title-en` for a short English or transliterated heading, `--title` for the local report and `--font` for an optional TTF, OTF or TTC. The built-in footer places coordinates below the title, bold relief and light values on separate rows, the scale beside them and the **TopaForge** signature beyond the divider (Allura by default). The SVG scale is the `map-scale` group. Its bounds are recorded in `images.scale_box` in pixels from the annotated page’s top-left corner. With no usable Latin-script heading, the default is `Terrain Relief`.
 
 Open `white-model.tif` with the adjacent QGIS style. It stores RGB brightness. When color is enabled, `color-relief.tif` supplies the colored terrain pixels. The CLI returns the relative filenames for `color`, `water_mask`, `cast_shadow`, `model` or `elevation` when produced. `report.md` and `report.zh-CN.md` share the same render values. The manifest records bounds, valid-pixel counts, page geometry and product checksums.
 

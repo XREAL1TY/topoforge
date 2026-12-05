@@ -11,12 +11,14 @@ from qgis.core import (
     QgsProcessingAlgorithm, QgsProcessingContext, QgsProcessingException,
     QgsProcessingOutputFile, QgsProcessingOutputLayerDefinition, QgsProcessingOutputRasterLayer, QgsProcessingParameterFile,
     QgsProcessingParameterEnum, QgsProcessingParameterFolderDestination, QgsProcessingParameterNumber,
-    QgsProcessingParameterRasterLayer, QgsProperty,
+    QgsProcessingParameterRasterLayer, QgsProcessingParameterString, QgsProperty,
 )
 
 FORMAT_OUTPUTS = {"png": ("CLEAN_PNG", "PREVIEW"), "svg": ("CLEAN_SVG", "PREVIEW_SVG"),
                   "pdf": ("CLEAN_PDF", "PREVIEW_PDF")}
 PALETTES = ("white", "natural", "atlas", "lavender")
+FONT_FIELDS = (("FONT", "基础字体"), ("TITLE_FONT", "地名标题"), ("LABEL_FONT", "标注与经纬度"),
+               ("BOLD_FONT", "粗体数值与比例尺"), ("SIGNATURE_FONT", "TopaForge 签名"))
 
 
 def launcher_path():
@@ -126,6 +128,12 @@ class DemWhiteModel(QgsProcessingAlgorithm):
         self.addParameter(QgsProcessingParameterFile("SCENE", "从已保存的 Blender 地形计算阴影", extension="blend", optional=True))
         self.addParameter(QgsProcessingParameterEnum("PALETTE", "地形配色", defaultValue=0,
                           options=["沿用配置", *PALETTES]))
+        self.addParameter(QgsProcessingParameterString("COLOR_STOPS", "海拔色标（每行填写米数和 #RRGGBB，按海拔递增）",
+                          multiLine=True, optional=True))
+        self.addParameter(QgsProcessingParameterEnum("COLOR_MODE", "海拔颜色过渡", defaultValue=0,
+                          options=["沿用配置", "连续渐变", "海拔分带"]))
+        for key, name in FONT_FIELDS:
+            self.addParameter(QgsProcessingParameterString(key, f"{name}（字体文件或内置字体名称）", optional=True))
         self.addParameter(QgsProcessingParameterRasterLayer("TEXTURE", "地表真彩色 RGB 影像", optional=True))
         self.addParameter(QgsProcessingParameterEnum("WATER_PLAINS", "浅蓝水体与柔白平原", defaultValue=0,
                           options=["沿用配置（默认关闭）", "启用", "关闭"]))
@@ -186,6 +194,19 @@ class DemWhiteModel(QgsProcessingAlgorithm):
         palette = self.parameterAsEnum(parameters, "PALETTE", context)
         if palette:
             args.extend(["--palette", PALETTES[palette - 1]])
+        for line in self.parameterAsString(parameters, "COLOR_STOPS", context).splitlines():
+            if line.strip():
+                pair = line.split()
+                if len(pair) != 2:
+                    raise QgsProcessingException("每行海拔色标应为米数和颜色，例如 1500 #79A391。")
+                args.extend(["--color-stop", *pair])
+        color_mode = self.parameterAsEnum(parameters, "COLOR_MODE", context)
+        if color_mode:
+            args.extend(["--color-mode", ("linear", "bands")[color_mode - 1]])
+        for key, _ in FONT_FIELDS:
+            value = self.parameterAsString(parameters, key, context).strip()
+            if value:
+                args.extend(["--" + key.lower().replace("_", "-"), value])
         texture = self.parameterAsRasterLayer(parameters, "TEXTURE", context)
         if texture is not None:
             args.extend(["--texture", texture.source()])

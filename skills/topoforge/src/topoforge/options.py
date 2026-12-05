@@ -10,11 +10,16 @@ from pathlib import Path
 FORMATS = ("png", "svg", "pdf")
 RESAMPLING = ("bilinear", "average")
 Z_UNITS = ("auto", "m", "ft", "us-ft")
+FONT_OPTIONS = ("font", "title_font", "label_font", "bold_font", "signature_font")
+FONT_FAMILIES = ("sans", "serif", "mono", "allura")
+RESOURCE_OPTIONS = (*FONT_OPTIONS, "texture", "grid", "water_mask")
 DEFAULTS = dict(band=None, target_crs="EPSG:3857", resolution=None, resampling="bilinear", z_unit="auto",
                 z_factor=3.0, azimuth=315.0, altitude=45.0, shadow=156, highlight=255,
                 gamma=0.8, tile_grid=3, title="", title_en="", png_long_edge=2400, formats=["png"],
-                credit="", source_url="", font=None, blender=False, mesh_long_edge=512,
-                palette="white", color_range=None, texture=None, texture_credit="", shade_strength=None,
+                credit="", source_url="", font=None, title_font=None, label_font=None, bold_font=None,
+                signature_font=None, blender=False, mesh_long_edge=512,
+                palette="white", color_range=None, color_stops=None, color_mode="linear",
+                texture=None, texture_credit="", shade_strength=None,
                 water_plains=False, water_mask=None, water_color="#BFDEE4", plain_color="#F6F3E9",
                 plain_slope=6.0, plain_radius=250.0, view=None)
 LIGHT = ("z_factor", "azimuth", "altitude", "shadow", "highlight", "gamma")
@@ -107,7 +112,15 @@ def parse_cli(argv=None):
     common.add_argument("--credit", help=msg("Data attribution. Defaults to the GeoTIFF copyright tag.",
                                           "数据署名，默认读取 GeoTIFF 版权字段。"))
     common.add_argument("--source-url", help=msg("Data source URL for the reports and map metadata.", "写入双语报告和地图元数据的来源链接。"))
-    common.add_argument("--font", help=msg("TTF, OTF or TTC font for the watermark.", "水印使用的 TTF、OTF 或 TTC 字体。"))
+    font_roles = (("font", "Base footer family", "底栏基础字体"),
+                  ("title_font", "Place title", "地名标题"), ("label_font", "Labels and coordinates", "参数名和经纬度"),
+                  ("bold_font", "Bold parameter values and scale", "参数值与比例尺的粗体"),
+                  ("signature_font", "TopaForge signature (default Allura)", "TopaForge 签名字体（默认 Allura）"))
+    for field, en, zh in font_roles:
+        families = ("sans", "serif", "mono") if field == "bold_font" else FONT_FAMILIES
+        common.add_argument("--" + field.replace("_", "-"), metavar="FONT", help=msg(
+            f"{en}. Use a local TTF, OTF or TTC file or a bundled font family ({', '.join(families)}).",
+            f"{zh}。可用本地 TTF、OTF、TTC 文件或内置字体 {'、'.join(families)}。"))
     draw.add_argument("--blender", action=argparse.BooleanOptionalAction, default=None,
                       help=msg("Also export terrain.blend with an editable elevation mesh (default off).",
                                "额外导出可编辑的 terrain.blend 高程网格，默认关闭。"))
@@ -126,6 +139,12 @@ def parse_cli(argv=None):
                                                "white（默认）、natural、atlas、lavender，或用逗号分隔从低到高的 #RRGGBB。"))
     common.add_argument("--color-range", type=float, nargs=2, metavar=("LOW_M", "HIGH_M"),
                         help=msg("Anchor the elevation palette to these heights in meters.", "固定配色对应的最低和最高海拔（米）。"))
+    common.add_argument("--color-stop", dest="color_stops", nargs=2, action="append", metavar=("METRES", "HEX"),
+                        help=msg("Repeat in ascending elevation order to set a color at each height in metres.",
+                                 "按海拔递增顺序重复使用，为每个高度（米）指定 #RRGGBB 颜色。"))
+    common.add_argument("--color-mode", choices=("linear", "bands"),
+                        help=msg("Blend between elevation colors (linear, default) or use each as a band lower bound.",
+                                 "linear 在色标间渐变（默认），bands 将每个色标作为一个分带的下限。"))
     common.add_argument("--texture", metavar="RGB_TIF", help=msg("Drape a registered 8-bit RGB/RGBA image.", "叠加带坐标的 8 位 RGB/RGBA 影像。"))
     common.add_argument("--texture-credit", help=msg("Imagery attribution; defaults to its copyright tag.", "影像署名，默认读取影像版权字段。"))
     common.add_argument("--shade-strength", type=float, help=msg(
@@ -165,7 +184,7 @@ def selected_formats(value):
 
 
 def read_config(args):
-    from .color_relief import stops
+    from .color_relief import elevation_stops, stops
 
     cfg = DEFAULTS.copy()
     scene_mode = args.action == "from-blend"
@@ -179,14 +198,23 @@ def read_config(args):
         unknown = set(values) - cfg.keys()
         if unknown:
             raise ValueError(f"未知配置项 {', '.join(sorted(unknown))}")
-        for name in ("font", "texture", "grid", "water_mask"):
-            if isinstance(values.get(name), str) and values[name]:
-                values[name] = str((args.config.parent / Path(values[name]).expanduser()).resolve())
+        for name in RESOURCE_OPTIONS:
+            value = values.get(name)
+            if isinstance(value, str) and value and not (name in FONT_OPTIONS and value in FONT_FAMILIES):
+                values[name] = str((args.config.parent / Path(value).expanduser()).resolve())
         cfg.update(values)
     for field in cfg:
         override = getattr(args, field, None)
         if override is not None:
             cfg[field] = override
+    if args.color_stops is not None:
+        if args.palette is not None or args.texture is not None or args.color_range is not None:
+            raise ValueError("--color-stop 已指定海拔与颜色，不能同时指定 --palette、--texture 或 --color-range。")
+        cfg.update(palette="white", texture=None, color_range=None)
+    elif args.palette is not None or args.texture is not None:
+        cfg["color_stops"] = None
+        if args.color_mode is None and (args.texture is not None or args.palette == "white"):
+            cfg["color_mode"] = "linear"
     if args.palette is not None and args.texture is None:
         cfg["texture"] = None
     if args.texture is not None:
@@ -254,11 +282,22 @@ def read_config(args):
         raise ValueError("z_unit 可选 auto、m、ft、us-ft。")
     if any(not isinstance(cfg[k], str) for k in ("title", "title_en", "credit", "source_url", "target_crs")):
         raise ValueError("标题、署名、来源链接和目标坐标系需要使用字符串。")
-    if cfg["font"] is not None:
-        if not isinstance(cfg["font"], str) or not Path(cfg["font"]).expanduser().is_file():
-            raise ValueError("font 需要指向可读取的字体文件。")
-        cfg["font"] = str(Path(cfg["font"]).expanduser().resolve())
+    for name in FONT_OPTIONS:
+        value = cfg[name]
+        if value is None or value in FONT_FAMILIES:
+            continue
+        if not isinstance(value, str) or not Path(value).expanduser().is_file():
+            raise ValueError(f"{name} 需要使用内置字体或指向可读取的本地字体文件。")
+        cfg[name] = str(Path(value).expanduser().resolve())
     stops(cfg["palette"])
+    if cfg["color_mode"] not in ("linear", "bands"):
+        raise ValueError("color_mode 可选 linear 或 bands。")
+    if cfg["color_stops"] is not None:
+        if cfg["palette"] != "white" or cfg["texture"] is not None or cfg["color_range"] is not None:
+            raise ValueError("color_stops 已定义配色和范围，请移除其他色带、color_range 或 texture。")
+        cfg["color_stops"] = elevation_stops(cfg["color_stops"])
+    elif cfg["color_mode"] == "bands" and cfg["palette"] == "white":
+        raise ValueError("bands 分带需要高程色带或 color_stops。")
     strength = cfg["shade_strength"]
     if strength is not None and (type(strength) not in (int, float) or not 0 <= strength <= 1):
         raise ValueError("shade_strength 需要在 0 到 1 之间。")

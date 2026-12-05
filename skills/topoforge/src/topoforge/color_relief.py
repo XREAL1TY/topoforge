@@ -40,6 +40,30 @@ def stops(palette):
     return list(zip(np.linspace(0, 1, len(colors)).tolist(), colors))
 
 
+def elevation_stops(values):
+    if not isinstance(values, list) or not values:
+        raise ValueError("color_stops 至少需要一组 [海拔米数, #RRGGBB]。")
+    result = []
+    for entry in values:
+        if not isinstance(entry, (list, tuple)) or len(entry) != 2:
+            raise ValueError("每个 color_stops 色标需要 [海拔米数, #RRGGBB]。")
+        height, color = entry
+        try:
+            if isinstance(height, bool):
+                raise ValueError()
+            height = float(height)
+        except (TypeError, ValueError, OverflowError):
+            raise ValueError("color_stops 的海拔必须是有限数值（米）。") from None
+        if not math.isfinite(height) or (result and height <= result[-1][0]):
+            raise ValueError("color_stops 的海拔必须是有限数值，且严格递增。")
+        if not isinstance(color, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
+            raise ValueError("color_stops 的颜色必须采用 #RRGGBB 格式。")
+        result.append([height, color.upper()])
+    if not math.isfinite(result[-1][0] - result[0][0]):
+        raise ValueError("color_stops 的海拔跨度超出数值范围。")
+    return result
+
+
 def inspect_texture(path):
     with rio.open(path) as src:
         bands = [src.colorinterp.index(c) + 1 for c in RGB
@@ -56,6 +80,12 @@ def style(cfg, heights, texture):
     if texture:
         return {"method": "imagery", **texture, "credit": cfg["texture_credit"] or texture["credit"],
                 "shade_strength": .5 if strength is None else strength}
+    anchors = cfg["color_stops"]
+    if anchors is not None:
+        low, high = anchors[0][0], anchors[-1][0]
+        fractions = [((z - low) / (high - low) if high > low else 0., color) for z, color in anchors]
+        return {"method": "elevation", "palette": "custom", "mode": cfg["color_mode"], "range_m": [low, high],
+                "stops_m": anchors, "stops": fractions, "shade_strength": 1 if strength is None else strength}
     ramp = stops(cfg["palette"])
     if not ramp:
         if cfg["water_plains"]:
@@ -75,16 +105,28 @@ def style(cfg, heights, texture):
                     if z.count():
                         low, high = min(low, float(z.min())), max(high, float(z.max()))
         bounds = [low, high]
-    return {"method": "elevation", "palette": cfg["palette"], "range_m": bounds, "stops": ramp,
+    return {"method": "elevation", "palette": cfg["palette"], "mode": cfg["color_mode"], "range_m": bounds, "stops": ramp,
             "shade_strength": 1 if strength is None else strength}
 
 
 def tint(z, spec):
-    low, high = spec["range_m"]
-    position = np.clip((z - low) / (high - low), 0, 1) if high > low else np.full_like(z, .5)
-    fractions, hex_colors = zip(*spec["stops"])
+    if "stops_m" in spec:
+        levels, hex_colors = zip(*spec["stops_m"])
+        position = z
+    else:
+        low, high = spec["range_m"]
+        levels, hex_colors = zip(*spec["stops"])
+        if high > low and spec.get("mode") == "bands":
+            # Compare in metres so float32 normalization cannot push an exact cutoff into the lower band.
+            levels = [low + (high - low) * fraction for fraction in levels]
+            position = z
+        else:
+            position = np.clip((z - low) / (high - low), 0, 1) if high > low else np.full_like(z, .5)
     channels = np.array([list(bytes.fromhex(rgb[1:])) for rgb in hex_colors])
-    return np.stack([np.interp(position, fractions, channel) for channel in channels.T])
+    if spec.get("mode") == "bands":
+        band = np.clip(np.searchsorted(levels, position, side="right") - 1, 0, len(levels) - 1)
+        return np.moveaxis(channels[band], -1, 0)
+    return np.stack([np.interp(position, levels, channel) for channel in channels.T])
 
 
 def validity_sources(src, bands):

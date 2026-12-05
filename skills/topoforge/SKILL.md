@@ -1,6 +1,6 @@
 ---
 name: topoforge
-description: Render a local elevation GeoTIFF (DEM) or saved TopoForge Blender terrain as a north-up relief map or a custom orthographic view. Use for terrain white models, cast shadows, camera angles, smoother display grids, elevation colors, water and plains, RGB imagery or editable .blend terrain.
+description: Render a local elevation GeoTIFF (DEM) or saved TopoForge Blender terrain as a north-up relief map or a custom orthographic view. Use for terrain white models, cast shadows, camera angles, smoother grids, custom elevation colors and bands, map fonts, water and plains, RGB imagery or editable .blend terrain.
 license: MIT
 ---
 
@@ -23,6 +23,7 @@ Node and uv are the prerequisites. The launcher uses the installed skill's `pypr
 
 - **DEM metadata.** Use `inspect` for band, CRS, units and pixel spacing. For a multiband DEM select the elevation band with `--band`. Confirm missing CRS or non-metric height units before choosing render settings.
 - **DEM map.** `render` delivers grayscale relief and two PNGs by default. Use `--resolution 60 --resampling average` to smooth a 30 m DEM, or `--palette natural --water-plains` for green slopes, pale water and warm white flat land. [Map settings and QGIS](references/map-settings.md)
+- **Elevation colors and fonts.** Repeat `--color-stop METRES '#RRGGBB'` in elevation order. Select `--color-mode bands` for distinct intervals or `linear` for a gradient. Title, labels, bold values and signature can use separate font files or bundled families. [Elevation stops and typography](references/map-settings.md#elevation-stops)
 - **Blender.** Add `--blender` for an editable mesh. Use `from-blend` for a north-up map and a cast-shadow layer from a saved model. On either workflow add `--view 225 35` to look from the southwest at 35° elevation. Deliver the clean and annotated images listed in `view_exports`. [Blender guide](references/blender.md)
 - **Style reference only.** Look for a DEM among the user's inputs. Ask for the region or elevation file if the inputs contain only a style image.
 

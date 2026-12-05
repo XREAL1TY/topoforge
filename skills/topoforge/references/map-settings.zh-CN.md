@@ -27,11 +27,35 @@ RGB 的 NoData 三通道值、独立有效性掩膜和透明通道可以并存�
 
 默认水色为 `#BFDEE4`，平原为 `#F6F3E9`，分别用 `--water-color` 和 `--plain-color` 调整。平原混色取决于局部坡度和周围八个方向的升降。默认在 3° 以下最浓，到 6° 时完全淡出。用 `--plain-slope` 调整上限，用 `--plain-radius` 调整周围距离，默认 250 米。
 
+## 海拔色标
+
+色标使用工作网格上未经垂直夸张的真实海拔，单位为米，按严格递增顺序填写。低于首标或高于末标时使用最近的端点色。`linear` 在相邻色标之间按 RGB 连续渐变。`bands` 在达到分界值时切换到新颜色。例如，相邻色标在 1550 米和 2050 米时，前一档包含 1550 米，达到 2050 米即进入下一档。
+
+```bash
+node "$HOME/.agents/skills/topoforge/scripts/topoforge.mjs" render "topoforge/data/dem.tif" --color-stop 0 '#F2DEB7' --color-stop 450 '#ACC9AF' --color-stop 1800 '#568B87' --color-mode bands --title-font serif --label-font mono
+```
+
+在配置中写作 `"color_stops": [[0, "#F2DEB7"], [450, "#ACC9AF"], [1800, "#568B87"]]` 和 `"color_mode": "bands"`。命令行给出的色标会替换配置里的基础色带、范围或影像，自定义色标自身决定范围。若希望 `color-relief.tif` 的有效像元精确使用指定色值，使用 `--shade-strength 0 --no-water-plains`。缺测区保持透明。新建 Blender 模型会携带相同海拔色标的可编辑色带。读取已有模型时，这些选项用于北向图，相机使用场景里保存的材质。
+
+## 底栏字体
+
+| 参数 | 控制的文字 |
+| --- | --- |
+| `--font` | 标题、标签和数值的基础字体，各栏目可单独覆盖 |
+| `--title-font` | 地名标题 |
+| `--label-font` | 经纬度以及 Relief、Light、View 标签 |
+| `--bold-font` | 参数数值与比例尺上的距离。可选粗体文件，或 sans、serif、mono 字族 |
+| `--signature-font` | TopaForge 字标，默认使用 Allura 手写体 |
+
+可以选择内置的 `sans`、`serif`、`mono`、`allura`，也可填写本地 TTF、OTF、TTC 路径（TTC 使用集合中的第一款字体）。配置里的字体路径以配置文件所在目录为基准。例如，`"title_font": "fonts/Map Title.otf"` 和 `"signature_font": "allura"` 可随项目一起移动。字体用于北向图和视角图的 PNG、SVG、PDF 标注版。清单的 `fonts` 记录每个栏目的实际字体文件名及 SHA-256。
+
 ## 成果与 QGIS
 
 使用 `--view 225 35` 或在 QGIS 中同时填写两个相机角度，可额外导出视角图。北向地图仍使用原有地理范围和比例尺。QGIS 返回 `VIEW_PNG` 和 `VIEW_PREVIEW_PNG`，选 SVG、PDF 时返回对应格式的键。[视角参数](blender.zh-CN.md#选择观察角度)
 
-默认 PNG。用 `--formats png svg pdf` 导出全部格式，也可只选一种。每种均有纯图 `terrain` 和英文标注图 `preview`。SVG 和 PDF 内嵌地形像素，底栏和比例尺保留为矢量。`--title-en` 设置简短英文地名或拉丁转写，`--title` 设置中文报告地名，`--font` 可指定 TTF、OTF 或 TTC。底栏将图心经纬度放在地名正下方，倍数和光照分别用粗体显示，右边独立放比例尺，分割线外保留 Allura 手写 **TopaForge** 签名。SVG 比例尺组名为 `map-scale`，清单中的 `images.scale_box` 记录其边界，坐标以标注图左上角为原点、以像素为单位。没有可用的拉丁文字地名时，默认标题为 `Terrain Relief`。
+在 QGIS 处理工具的「海拔色标」中，每行填写一组 `米数 #RRGGBB`，再选择渐变或分带。字体栏可直接使用与命令行相同的路径或内置字体名，留空则沿用配置。
+
+默认 PNG。用 `--formats png svg pdf` 导出全部格式，也可只选一种。每种均有纯图 `terrain` 和英文标注图 `preview`。SVG 和 PDF 内嵌地形像素，底栏和比例尺保留为矢量。`--title-en` 设置简短英文地名或拉丁转写，`--title` 设置中文报告地名，`--font` 可指定 TTF、OTF 或 TTC。底栏将图心经纬度放在地名正下方，倍数和光照分别用粗体显示，右边独立放比例尺，分割线外显示 **TopaForge** 签名，默认使用 Allura 手写体。SVG 比例尺组名为 `map-scale`，清单中的 `images.scale_box` 记录其边界，坐标以标注图左上角为原点、以像素为单位。没有可用的拉丁文字地名时，默认标题为 `Terrain Relief`。
 
 在 QGIS 中打开 `white-model.tif` 和同目录的样式，RGB 波段存放亮度。启用彩色时，`color-relief.tif` 提供彩色地图像素。按启用的选项，CLI 返回 `color`、`water_mask`、`cast_shadow`、`model` 或 `elevation` 的相对文件名。`report.md` 和 `report.zh-CN.md` 使用同一组数值。清单记录范围、有效像元、版面几何和文件校验值。
 

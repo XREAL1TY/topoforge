@@ -5,6 +5,8 @@ import os
 import tempfile
 from pathlib import Path
 
+from .options import RESOURCE_OPTIONS
+
 
 BUNDLE = Path(__file__).resolve().parents[2]
 LAYOUT = json.loads((BUNDLE / "project-layout.json").read_text(encoding="utf-8"))
@@ -56,7 +58,7 @@ class Workspace:
     def relative_config(self, settings, anchor):
         """Keep local resource identities stable when the whole project moves."""
         result = settings.copy()
-        for name in ("font", "texture", "grid", "water_mask"):
+        for name in RESOURCE_OPTIONS:
             if settings.get(name) and Path(settings[name]).is_relative_to(self.root):
                 result[name] = Path(os.path.relpath(settings[name], anchor)).as_posix()
         return result

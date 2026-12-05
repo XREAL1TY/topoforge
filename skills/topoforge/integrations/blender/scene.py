@@ -34,6 +34,25 @@ def map_image(material, mesh, xyz, quads, meta, path):
     return texture
 
 
+def elevation_ramp(nodes, links, height, levels, mode, y):
+    low, high = levels[0][0], levels[-1][0]
+    bounds = nodes.new("ShaderNodeMapRange")
+    bounds.location = (-530, y)
+    bounds.inputs["From Min"].default_value = low
+    bounds.inputs["From Max"].default_value = high
+    links.new(height, bounds.inputs["Value"])
+    ramp = nodes.new("ShaderNodeValToRGB")
+    ramp.location, ramp.label = (-280, y), "Elevation colors"
+    ramp.color_ramp.interpolation = "CONSTANT" if mode == "bands" else "LINEAR"
+    elements = ramp.color_ramp.elements
+    elements.remove(elements[1])
+    for i, (z, color) in enumerate(levels):
+        stop = elements.new((z - low) / (high - low)) if i else elements[0]
+        stop.color = linear_rgba(color)
+    links.new(bounds.outputs["Result"], ramp.inputs["Fac"])
+    return ramp.outputs["Color"]
+
+
 def color_material(material, shader, mesh, xyz, quads, meta, work):
     spec = meta["color"]
     nodes, links = material.node_tree.nodes, material.node_tree.links
@@ -54,23 +73,31 @@ def color_material(material, shader, mesh, xyz, quads, meta, work):
         return
     attribute = nodes.new("ShaderNodeAttribute")
     attribute.attribute_name = "elevation_m"
-    bounds = nodes.new("ShaderNodeMapRange")
+    attribute.location = (-760, 100)
     low, high = spec["range_m"]
     if low == high:
         low, high = low - .5, high + .5
-    bounds.inputs["From Min"].default_value = low
-    bounds.inputs["From Max"].default_value = high
-    ramp = nodes.new("ShaderNodeValToRGB")
-    ramp.label = "Elevation colors"
-    elements = ramp.color_ramp.elements
-    elements.remove(elements[1])
-    for i, (position, hex_color) in enumerate(stops):
-        entry = elements.new(position) if i else elements[0]
-        entry.color = linear_rgba(hex_color)
-    attribute.location, bounds.location, ramp.location = (-750, 100), (-530, 100), (-280, 100)
-    links.new(attribute.outputs["Fac"], bounds.inputs["Value"])
-    links.new(bounds.outputs["Result"], ramp.inputs["Fac"])
-    links.new(ramp.outputs["Color"], shader.inputs["Base Color"])
+    levels = spec.get("stops_m") or [(low + (high - low) * pos, rgb) for pos, rgb in stops]
+    height = attribute.outputs["Fac"]
+    color = None
+    # Blender allows 32 stops per Color Ramp. Adjacent ramps share their boundary stop.
+    for start in range(0, len(levels) - 1, 31):
+        y = 100 - (start // 31) * 340
+        part = levels[start:start + 32]
+        next_color = elevation_ramp(nodes, links, height, part, spec.get("mode", "linear"), y)
+        if color is not None:
+            cutoff = nodes.new("ShaderNodeMath")
+            cutoff.operation, cutoff.location = "GREATER_THAN", (-280, y - 165)
+            cutoff.inputs[1].default_value = part[0][0]
+            links.new(height, cutoff.inputs[0])
+            mix = nodes.new("ShaderNodeMixRGB")
+            mix.location = (0, y)
+            links.new(cutoff.outputs[0], mix.inputs[0])
+            links.new(color, mix.inputs[1])
+            links.new(next_color, mix.inputs[2])
+            next_color = mix.outputs[0]
+        color = next_color
+    links.new(color, shader.inputs["Base Color"])
 
 
 def overlay_material(material, shader, mesh, xyz, quads, meta, work):

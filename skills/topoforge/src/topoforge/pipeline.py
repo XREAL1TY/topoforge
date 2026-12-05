@@ -25,7 +25,7 @@ from . import color_relief
 from . import plate
 from . import terrain
 from . import water_plains
-from .options import LIGHT, read_config
+from .options import FONT_OPTIONS, LIGHT, read_config
 from .workspace import BUNDLE
 
 
@@ -66,7 +66,7 @@ def log(message):
 
 
 def write_reports(directory, templates, cfg, info, target, stats, unit, reason, count, images, scale,
-                  model, traced, style, view):
+                  model, traced, style, view, fonts):
     def numbers(values, separator=", "):
         return separator.join(f"{v:.6f}".rstrip("0").rstrip(".") if v else "0" for v in values)
 
@@ -97,6 +97,13 @@ def write_reports(directory, templates, cfg, info, target, stats, unit, reason, 
                       "Neighboring heights and the ground spacing of each row determine the slope. ")
         parts = [templates[name].format(**fields, unit_note=unit_note, source_note=source_note,
                                         method=method).rstrip()]
+        if any(cfg[k] for k in FONT_OPTIONS):
+            names = {role: data["file"] for role, data in fonts.items()}
+            line = ("地名标题使用 `{title}`，标签与坐标使用 `{label}`，粗体数值和比例尺使用 `{bold}`，"
+                    "签名使用 `{signature}`。" if zh else
+                    "The title uses `{title}`, labels and coordinates use `{label}`, bold values and the ruler "
+                    "use `{bold}`, and the signature uses `{signature}`.")
+            parts.append(line.format(**names))
         if traced:
             parts.append("地形投影存放在 [cast-shadow.tif](cast-shadow.tif)。0 表示通向太阳的射线畅通，1 表示被地形挡住，255 表示没有地形面。"
                          if zh else "The [cast-shadow.tif](cast-shadow.tif) layer stores 0 for a clear path to the "
@@ -108,10 +115,13 @@ def write_reports(directory, templates, cfg, info, target, stats, unit, reason, 
                 detail += style["credit"]
             elif style["method"] == "elevation":
                 low, high = style["range_m"]
-                colors = ", ".join(rgb for _, rgb in style["stops"])
+                colors = (", ".join(f"{z:g} m {rgb}" for z, rgb in style["stops_m"]) if "stops_m" in style else
+                          ", ".join(rgb for _, rgb in style["stops"]))
                 detail = (f"按未夸张高程 {low:g}–{high:g} 米设色，从低到高使用 {colors}。"
                           if zh else f"The elevation tint uses unexaggerated heights from {low:g} to {high:g} m. "
                           f"The low-to-high colors are {colors}.")
+                if style.get("mode") == "bands":
+                    detail += (" 每个分带包含其下限。" if zh else " Each color band includes its lower bound.")
             else:
                 detail = "基础地形采用白模晕渲。" if zh else "The underlying terrain uses white relief."
             detail += (f" 叠加光影强度为 {style['shade_strength']:g}。" if zh else
@@ -191,7 +201,7 @@ def run(args, src, cfg, workspace, traced=None):
     deliverables = (*BASE_FILES, *(name for pair in exports.values() for name in pair.values()))
     products = {"exports": exports}
     texture = color_relief.inspect_texture(cfg["texture"]) if cfg["texture"] else None
-    if texture or cfg["palette"] != "white" or cfg["water_plains"]:
+    if texture or cfg["palette"] != "white" or cfg["color_stops"] or cfg["water_plains"]:
         products["color"] = color_relief.FILENAME
         deliverables += (color_relief.FILENAME,)
     if traced:
@@ -229,7 +239,12 @@ def run(args, src, cfg, workspace, traced=None):
     cfg["credit"] = cfg["credit"] or tags.get("TIFFTAG_COPYRIGHT", "")
     cfg["source_url"] = cfg["source_url"] or tags.get("SOURCE_URL", "")
     title_en = plate.english_title(cfg["title_en"], cfg["title"])
-    faces = plate.font_pair(cfg["font"], title_en)
+    faces = plate.choose_fonts(cfg, title_en)
+    font_data = {}
+    for path in set(faces):
+        family, face_style = plate.font(path, 24).getname()
+        font_data[path] = dict(file=path.name, family=family, style=face_style, sha256=terrain.file_hash(path))
+    lettering = {role: font_data[path] for role, path in faces._asdict().items()}
     files = [Path(p) for p in src.files]
     hashes = {p.name: terrain.file_hash(p) for p in files}
     versions = {"rasterio": rio.__version__, "gdal": rio.__gdal_version__,
@@ -243,9 +258,7 @@ def run(args, src, cfg, workspace, traced=None):
     product_key = key(tile_key, workspace.relative_config(cfg, workspace.root), info, templates, model_signature, traced, texture, water_key,
                       terrain.file_hash(color_relief.__file__), PIL.__version__, mpl.__version__, fontTools.__version__,
                       terrain.file_hash(__file__),
-                      terrain.file_hash(plate.__file__), terrain.file_hash(STYLE), terrain.file_hash(plate.SIGNATURE_FONT),
-                      terrain.file_hash(plate.VALUE_FONT),
-                      [terrain.file_hash(p) if p else "Pillow" for p in faces])
+                      terrain.file_hash(plate.__file__), terrain.file_hash(STYLE), lettering)
     root, cache = workspace.output(args.out), workspace.cache
     root.mkdir(parents=True, exist_ok=True)
     cache.mkdir(parents=True, exist_ok=True)
@@ -361,13 +374,16 @@ def run(args, src, cfg, workspace, traced=None):
                 view["exports"] = view_exports
                 view["images"], _ = plate.export_images(view_image, stage, view_cfg, title_en, grid, spacing,
                                                         faces, info["name"], view_exports, camera=view)
+            custom_files = {Path(cfg[k]) for k in FONT_OPTIONS if cfg[k] and Path(cfg[k]).is_absolute()}
+            if any(terrain.file_hash(p) != font_data[p]["sha256"] for p in custom_files.intersection(font_data)):
+                raise ValueError("制图期间字体文件已更改，请重新运行。")
             replay = workspace.relative_config(cfg, final)
             (stage / "config.json").write_text(json_text(replay), encoding="utf-8")
             write_reports(stage, templates, cfg, info, target, stats, unit, reason, len(tiles), images, scale,
-                          model, traced, style, view)
+                          model, traced, style, view, lettering)
             manifest = dict(id=product_key, input=info, input_sha256=hashes, output=target,
                             z_unit=unit, unit_source=reason, tile_count=len(tiles),
-                            images=images, exports=exports, scale_bar=scale, **stats,
+                            images=images, exports=exports, scale_bar=scale, fonts=lettering, **stats,
                             software=dict(versions, pillow=PIL.__version__, matplotlib=mpl.__version__,
                                           fonttools=fontTools.__version__),
                             sha256={f: terrain.file_hash(stage / f) for f in deliverables})

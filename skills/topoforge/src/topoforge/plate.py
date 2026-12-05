@@ -4,6 +4,7 @@ import os
 import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
+from typing import NamedTuple
 
 import matplotlib as mpl
 import numpy as np
@@ -12,7 +13,7 @@ from PIL import Image, ImageFont, PngImagePlugin
 from pyproj import Transformer
 from rasterio.enums import Resampling
 
-from .options import FORMATS as FORMATS  # Public format list also used by the CLI.
+from .options import FONT_OPTIONS, FORMATS as FORMATS
 from .workspace import BUNDLE
 
 INK, SECONDARY = "#20231f", "#51564f"
@@ -29,20 +30,57 @@ FONT_PAIRS = (
 )
 
 
-def font_pair(custom, title):
-    bundled = tuple(str(MPL_FONTS / name) for name in ("DejaVuSans.ttf", "DejaVuSans-Bold.ttf"))
-    pairs = [(custom, custom)] if custom else [bundled] + [
+class Faces(NamedTuple):
+    title: Path
+    label: Path
+    bold: Path
+    signature: Path
+
+
+def font_files(value):
+    stems = {"sans": "DejaVuSans", "serif": "DejaVuSerif", "mono": "DejaVuSansMono"}
+    if value in stems:
+        return MPL_FONTS / (stems[value] + ".ttf"), MPL_FONTS / (stems[value] + "-Bold.ttf")
+    path = SIGNATURE_FONT if value == "allura" else Path(value)
+    return path, path
+
+
+def has_bold_weight(path):
+    from fontTools.ttLib import TTFont, TTLibError
+
+    try:
+        with TTFont(path, fontNumber=0, lazy=True) as face:
+            return ("OS/2" in face and face["OS/2"].usWeightClass >= 600) or bool(face["head"].macStyle & 1)
+    except (TTLibError, KeyError) as exc:
+        raise ValueError(f"无法读取粗体字体 {Path(path).name}。请选择 TTF、OTF 或 TTC 文件。") from exc
+
+
+def choose_fonts(cfg, title):
+    pairs = [font_files(cfg["font"])] if cfg["font"] else [font_files("sans")] + [
         pair for pair in FONT_PAIRS if all(Path(p).is_file() for p in pair)]
-    for pair in pairs:
-        heading = font(pair[1], 30)
+    for regular, heavy in pairs:
+        title_face = font_files(cfg["title_font"])[1] if cfg["title_font"] else Path(heavy)
+        heading = font(title_face, 30)
         missing = bytes(heading.getmask("\U0010ffff"))
         if all(ch.isspace() or bytes(heading.getmask(ch)) != missing for ch in set(title)):
-            return pair
-    raise ValueError("当前水印字体缺少标题中的字形，可用 --font 选择支持该地名的字体。")
+            break
+    else:
+        raise ValueError("当前字体缺少标题中的字形，可用 --title-font 选择支持该地名的字体。")
+    label = font_files(cfg["label_font"])[0] if cfg["label_font"] else Path(regular)
+    bold = font_files(cfg["bold_font"])[1] if cfg["bold_font"] else Path(heavy)
+    if not has_bold_weight(bold):
+        if cfg["bold_font"]:
+            raise ValueError("--bold-font 需要使用粗体字体文件或内置的 sans、serif、mono。")
+        bold = VALUE_FONT
+    signature = font_files(cfg["signature_font"] or "allura")[0]
+    return Faces(title_face, label, bold, signature)
 
 
 def font(path, size):
-    return ImageFont.truetype(str(path), size)
+    try:
+        return ImageFont.truetype(str(path), size)
+    except OSError as exc:
+        raise ValueError(f"无法读取字体 {Path(path).name}。请选择 TTF、OTF 或 TTC 文件。") from exc
 
 
 def english_title(explicit, original):
@@ -133,13 +171,8 @@ def footer_layout(map_width, metres_per_px, lon, lat, title, cfg, faces):
     scale_right = divider - round(width * 0.025)
     size = max(11, round(width * 0.0155))
     scale_size = size
-    regular = font(faces[0], size)
-    emphasis = faces[1]
-    if faces[0] == faces[1]:
-        # Use real bold glyphs even when the custom face only supplies a regular weight.
-        style = regular.getname()[1].casefold()
-        if not any(weight in style for weight in ("bold", "black", "heavy")):
-            emphasis = VALUE_FONT
+    regular = font(faces.label, size)
+    emphasis = faces.bold
     center = f"{abs(lat):.3f}° {'N' if lat >= 0 else 'S'}    {abs(lon):.3f}° {'E' if lon >= 0 else 'W'}"
     fields = (
         ("relief", "Relief", f"{cfg['z_factor']:g}X"),
@@ -156,31 +189,36 @@ def footer_layout(map_width, metres_per_px, lon, lat, title, cfg, faces):
     available = right_edge - round(width * 0.022) - text_x - gap
     if key_width + value_width > available:
         size = max(1, math.floor(size * available / (key_width + value_width)))
-        regular = font(faces[0], size)
+        regular = font(faces.label, size)
         key_width = max(regular.getlength(key) for _, key, _ in fields)
     value_x = text_x + math.ceil(key_width) + gap
     place_width = text_x - 2 * pad
-    heading, head = fit_title(title, faces[1], round(width * 0.026), place_width)
+    heading, head = fit_title(title, faces.title, round(width * 0.026), place_width)
     center_size = max(1, min(size, math.floor(size * place_width / regular.getlength(center))))
     first_y = max(round(width * 0.025), math.ceil(head.size * 0.8))
     row_pitch = max(round(width * 0.026), math.ceil((head.size + center_size) / 2) + round(width * 0.004))
     title_y = first_y + (len(fields) - 2) * row_pitch / 2
     labels = [
-        Label("place-title", heading, pad, title_y, faces[1], head.size, INK),
-        Label("map-center", center, pad, title_y + row_pitch, faces[0], center_size, SECONDARY),
+        Label("place-title", heading, pad, title_y, faces.title, head.size, INK),
+        Label("map-center", center, pad, title_y + row_pitch, faces.label, center_size, SECONDARY),
     ]
     for row, (field, key, value) in enumerate(fields):
         y = first_y + row * row_pitch
-        labels.append(Label(field + "-label", key, text_x, y, faces[0], size, SECONDARY))
+        labels.append(Label(field + "-label", key, text_x, y, faces.label, size, SECONDARY))
         labels.append(Label(field + "-value", value, value_x, y, emphasis, size, "#000000"))
 
     # Center the ruler beside the two settings, within its own column before the signature.
     height = 2 * first_y + (len(fields) - 1) * row_pitch
     scale_height = max(18, round(width * 0.023))
     scale_top = (height - scale_height) // 2
-    _, signature = fit_title(WORDMARK, SIGNATURE_FONT, round(width * 0.055), width - divider - 1.5 * pad)
+    signature = font(faces.signature, round(width * 0.055))
+    available = width - divider - 1.5 * pad
+    ink = signature.getbbox(WORDMARK)
+    span = max(ink[2] - ink[0], signature.getlength(WORDMARK))
+    if span > available:
+        signature = font(faces.signature, max(1, math.floor(signature.size * available / span)))
     labels.append(Label("wordmark", WORDMARK, (divider + width) / 2, height * 0.49,
-                        SIGNATURE_FONT, signature.size, INK, "center"))
+                        faces.signature, signature.size, INK, "center"))
     if metres_per_px is None:
         return Footer(width, height, divider, tuple(labels), None)
 
@@ -320,6 +358,22 @@ def pdf_font_type(faces):
     return 42
 
 
+def check_glyphs(footer):
+    from fontTools.ttLib import TTFont
+
+    text_by_font = {}
+    for label in footer.labels:
+        text_by_font.setdefault(label.face, set()).update(label.text)
+    if footer.scale:
+        text_by_font.setdefault(footer.scale.face, set()).update(footer.scale.caption)
+    for path, chars in text_by_font.items():
+        with TTFont(path, fontNumber=0, lazy=True) as face:
+            cmap = face.getBestCmap() or {}
+            missing = sorted(ch for ch in chars if not ch.isspace() and ord(ch) not in cmap)
+        if missing:
+            raise ValueError(f"字体 {Path(path).name} 缺少标注需要的字符 {''.join(missing)}。")
+
+
 def export_images(raster, directory, cfg, title, grid, spacing, faces, source_name, exports, camera=None):
     meta = {"Title": title, "Software": "TopoForge", "Source": cfg["source_url"] or source_name,
             "Credit": cfg["credit"]}
@@ -341,6 +395,8 @@ def export_images(raster, directory, cfg, title, grid, spacing, faces, source_na
         meta["View"] = f"{camera['azimuth']:g}°/{camera['elevation']:g}°"
     lon, lat = Transformer.from_crs(grid.crs.to_wkt(), 4326, always_xy=True).transform(cx, cy)
     footer = footer_layout(relief.width, metres_per_px, lon, lat, title, cfg, faces)
+    if any(cfg[key] for key in FONT_OPTIONS):
+        check_glyphs(footer)
     map_x = (footer.width - relief.width) // 2
     pdf_type = pdf_font_type(faces) if "pdf" in cfg["formats"] else 42
     with mpl.rc_context({"svg.fonttype": "path", "svg.image_inline": True, "svg.hashsalt": "TopoForge",

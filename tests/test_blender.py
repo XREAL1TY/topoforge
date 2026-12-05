@@ -160,6 +160,28 @@ bpy.ops.wm.save_as_mainfile(filepath=bpy.data.filepath,compress=True,check_exist
         self.assertEqual(hashlib.sha256(model.read_bytes()).hexdigest(), edited_hash)
         self.assertEqual(self.run_cli(*opts)["directory"], fresh["directory"])
 
+    def test_many_elevation_bands_remain_editable_in_blender(self):
+        try:
+            binary, _ = blender_export.runtime()
+        except (OSError, ValueError) as exc:
+            self.skipTest(str(exc))
+        write_grid(self.dem, np.arange(40, dtype="float32").reshape(5, 8), from_origin(500000, 4000000, 30, 30), None)
+        levels = [[i*i - 10, f"#{i*7:02X}8040"] for i in range(35)]
+        preset = self.root / "bands.json"
+        preset.write_text(json.dumps({"color_stops": levels, "color_mode": "bands"}))
+        folder = Path(self.run_cli("--config", str(preset), "--blender")["directory"])
+        probe = ("import bpy,json; nodes=bpy.data.objects['Terrain'].active_material.node_tree.nodes; "
+                 "print('RAMPS '+json.dumps([(n.color_ramp.interpolation,len(n.color_ramp.elements),"
+                 "n.inputs[0].links[0].from_node.inputs['From Min'].default_value,"
+                 "n.inputs[0].links[0].from_node.inputs['From Max'].default_value) "
+                 "for n in nodes if n.type=='VALTORGB']))")
+        result = subprocess.run([binary, "-b", "--factory-startup", "--disable-autoexec", str(folder / "terrain.blend"),
+                                 "--python-exit-code", "1", "--python-expr", probe], check=True,
+                                capture_output=True, text=True)
+        ramps = json.loads(next(s[6:] for s in result.stdout.splitlines() if s.startswith("RAMPS ")))
+        self.assertEqual(ramps, [["CONSTANT", 32, levels[0][0], levels[31][0]],
+                                 ["CONSTANT", 4, levels[31][0], levels[-1][0]]])
+
 
 if __name__ == "__main__":
     unittest.main()
