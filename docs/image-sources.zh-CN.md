@@ -6,6 +6,8 @@
 
 | 预览 | 输入 |
 | --- | --- |
+| [优胜美地视角对比](images/yosemite-views.png) | 随附的 USGS 3DEP 10 米 DEM 与 ESA WorldCover 2021 水体。Blender 相机分别在 225° 和 45° 方位，均以 35° 俯角拍摄，光照和 2 倍垂直夸张相同。[参数与数据来源](../examples/yosemite/SOURCE.zh-CN.md#视角对比) |
+| [罗马拉文纳视角对比](images/ravenna-roman-views.png) | Michele Abballe 重建的约公元 100 年地形与水系，50 米网格、3 倍夸张。两张相机渲染共用材质和取景比例。[参数、来源与 CC BY 4.0 署名](../examples/ravenna-roman/SOURCE.zh-CN.md#视角对比) |
 | [罗马时期的河流与潟湖](images/ravenna-roman-water.png) | Michele Abballe 重建的约公元 100 年地表，平均到 50 米网格，叠加其罗马时期河道线和潟湖面。加工后的 GeoTIFF 与地图采用 CC BY 4.0。[数据来源与处理](../examples/ravenna-roman/SOURCE.zh-CN.md) |
 | [优胜美地水体](images/yosemite-water.png) · [同一河段三档网格](images/yosemite-water-grids.png) | 10 米图使用 USGS 3DEP 地形，对照图另外使用 Copernicus GLO-30 和 GLO-90。水体都取自 ESA WorldCover 2021 瓦片 `N36W120` 的类别 80。[输入与地图范围](../examples/yosemite/SOURCE.zh-CN.md) |
 | [壶口晕渲](images/hukou.png) | Copernicus GLO-30 地表高程，3 倍夸张 |

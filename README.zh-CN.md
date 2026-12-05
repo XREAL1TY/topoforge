@@ -4,7 +4,7 @@
 
 TopoForge 是一个 Agent Skill，可将本地 DEM 或保存的 Blender 地形转为带坐标的地图。默认生成纯图和带英文标注的 PNG，也支持 SVG、PDF、可编辑的 Blender 网格，以及独立的水体或阴影图层。
 
-[安装](#用-vercel-skills-安装) · [在用户项目中运行](#在用户项目中运行) · [水体设色样例](#水体设色样例) · [制图参数](skills/topoforge/references/map-settings.zh-CN.md) · [Blender](skills/topoforge/references/blender.zh-CN.md) · [DEM 下载资源](#dem-下载资源)
+[安装](#用-vercel-skills-安装) · [在用户项目中运行](#在用户项目中运行) · [水体设色样例](#水体设色样例) · [自定义视角](#自定义视角) · [制图参数](skills/topoforge/references/map-settings.zh-CN.md) · [Blender](skills/topoforge/references/blender.zh-CN.md) · [DEM 下载资源](#dem-下载资源)
 
 ![带英文底栏的黄河壶口地形白模](docs/images/hukou.png)
 
@@ -71,7 +71,7 @@ node "$HOME/.agents/skills/topoforge/scripts/topoforge.mjs" render "topoforge/da
 | Node.js 和 npx | 用于 Vercel 安装器和项目启动器 |
 | uv | 以锁定模式读取已安装技能的 `pyproject.toml` 和 `uv.lock`，由启动器将依赖状态定向到 `~/.agents/skills/topoforge/.runtime/` |
 | Python 和制图库 | uv 可按需下载 Python 3.12，安装 NumPy、Rasterio、PyProj、Pillow、Matplotlib、fontTools 和 filelock。相同技能锁文件的所有项目复用同一份环境，准备好后可离线制图 |
-| Blender | `--blender` 和 `from-blend` 使用本机可执行程序，特殊位置可用 `--blender-exe` 或 `TOPOFORGE_BLENDER` 指定 |
+| Blender | `--view`、`--blender` 和 `from-blend` 使用本机可执行程序，特殊位置可用 `--blender-exe` 或 `TOPOFORGE_BLENDER` 指定 |
 | QGIS | 可选桌面应用，用于查看地图或运行项目适配器 |
 
 制图时，技能代码和资源只读，共享依赖目录可写。锁文件变化时会选择独立环境，依赖下载缓存可继续复用。如果 Vercel 更新时替换了整个技能目录，下一次 `setup` 或渲染会重新准备一次共享环境。各项目的地图和渲染缓存位于自己的目录中。[安装 uv](https://docs.astral.sh/uv/getting-started/installation/) · [uv 项目环境](https://docs.astral.sh/uv/concepts/projects/config/#project-environment-path)
@@ -112,6 +112,18 @@ node skills/topoforge/scripts/topoforge.mjs render examples/yosemite/yosemite-10
 | <img src="docs/images/hukou-water.png" height="160" alt="黄河河道以浅蓝色穿过壶口峡谷"> | <img src="docs/images/dabie.png" height="160" alt="长江平原上的河流与湖泊"> | <img src="docs/images/water-plains.png" height="160" alt="阿尔卑斯山麓湖区水体设色前后对照"> |
 
 </details>
+
+## 自定义视角
+
+加 `--view 225 35` 可从西南侧俯看 35°，改为 `--view 45 35` 可从东北侧观察。DEM 和已保存的 TopoForge 模型都能通过本机 Blender 出图。新增的 `view.png` 和 `view-preview.png` 分别是视角纯图和英文标注图。从 DEM 出图时加 `--blender` 可同时保存已摆好相机的模型。[视角参数与输出格式](skills/topoforge/references/blender.zh-CN.md#选择观察角度)
+
+**优胜美地谷。** 两图共用 10 米地形、2 倍夸张和 315°/45° 的光照。相机换到山谷对面后，谷壁遮住的谷底区域随之改变。[输入数据与复现命令](examples/yosemite/SOURCE.zh-CN.md#视角对比)
+
+![优胜美地谷在西南与东北两个方向的正交斜视对比](docs/images/yosemite-views.png)
+
+**拉文纳，约公元 100 年。** 从西南看，罗马时期的潟湖在远端。换到东北侧，潟湖转到近处。两图使用同一份重建水系、50 米高程网格和 3 倍夸张。[输入数据与复现命令](examples/ravenna-roman/SOURCE.zh-CN.md#视角对比)
+
+![从拉文纳平原的两侧观察罗马时期的河道和潟湖](docs/images/ravenna-roman-views.png)
 
 ## 渲染原理
 

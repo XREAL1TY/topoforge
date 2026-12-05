@@ -36,6 +36,15 @@ The comparison uses only `yosemite-10m.tif` (USGS 3DEP). It averages that DEM on
 node skills/topoforge/scripts/topoforge.mjs render examples/yosemite/yosemite-10m.tif --target-crs EPSG:32611 --resolution 30 --resampling average --z-factor 2 --long-edge 1600 --title-en "Yosemite Valley"
 ```
 
+## Camera comparison
+
+Both cameras look down at 35° with the same sun (315°/45°), 2× relief and 2021 water mask. The left panel looks from the southwest, the right from the northeast. The two clean images share the same crop and display scale in the gallery. [Camera comparison](../../docs/images/yosemite-views.png)
+
+```bash
+node skills/topoforge/scripts/topoforge.mjs render examples/yosemite/yosemite-10m.tif --config examples/yosemite/water.json --out outputs/yosemite-views --view 225 35 --blender
+node skills/topoforge/scripts/topoforge.mjs render examples/yosemite/yosemite-10m.tif --config examples/yosemite/water.json --out outputs/yosemite-views --view 45 35
+```
+
 ## Data licenses
 
 The 10 m data are from the U.S. Geological Survey 3D Elevation Program (3DEP) and are in the public domain. [USGS catalog record](https://data.usgs.gov/datacatalog/data/USGS%3A3a81321b-c153-416f-98b7-cc8e5f0e17c3)

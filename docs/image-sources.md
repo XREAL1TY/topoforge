@@ -6,6 +6,8 @@ The offline examples include the numerical DEMs, local water masks, render setti
 
 | Preview | Inputs |
 | --- | --- |
+| [Yosemite camera views](images/yosemite-views.png) | The bundled USGS 3DEP 10 m DEM with ESA WorldCover 2021 water. Blender views from 225° and 45° share the same sun, 35° camera elevation and 2× terrain. [Settings and sources](../examples/yosemite/SOURCE.md#camera-comparison) |
+| [Roman Ravenna camera views](images/ravenna-roman-views.png) | Michele Abballe’s terrain and water reconstructions, c. 100 CE, at 50 m and 3× relief. The two camera renders use the same material and framing scale. [Settings, sources and CC BY 4.0 attribution](../examples/ravenna-roman/SOURCE.md#camera-comparison) |
 | [Roman rivers and lagoons](images/ravenna-roman-water.png) | Michele Abballe’s archaeological surface for c. 100 CE, averaged to 50 m, and his Roman-period river lines and lagoon polygons. The GeoTIFFs and map are CC BY 4.0 derivatives. [Sources and processing](../examples/ravenna-roman/SOURCE.md) |
 | [Yosemite water](images/yosemite-water.png) · [The same reach on three grids](images/yosemite-water-grids.png) | USGS 3DEP terrain in the 10 m map. The comparison adds Copernicus GLO-30 and GLO-90. All use class 80 from ESA WorldCover 2021 tile `N36W120`. [Inputs and map extent](../examples/yosemite/SOURCE.md) |
 | [Hukou relief](images/hukou.png) | Copernicus GLO-30 surface elevations, 3× relief |

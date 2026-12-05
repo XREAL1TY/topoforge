@@ -12,6 +12,15 @@ Run from the checkout root. The preset reads the water mask next to it, so the m
 node skills/topoforge/scripts/topoforge.mjs render examples/ravenna-roman/ravenna-roman-50m.tif --config examples/ravenna-roman/water.json
 ```
 
+## Camera comparison
+
+The two camera positions are 180° apart, both at 35° elevation above the horizon. The same Roman river and lagoon mask sits on the 3× terrain under a fixed 315°/45° sun. The two panels share a crop and display scale. [Camera comparison](../../docs/images/ravenna-roman-views.png)
+
+```bash
+node skills/topoforge/scripts/topoforge.mjs render examples/ravenna-roman/ravenna-roman-50m.tif --config examples/ravenna-roman/water.json --out outputs/ravenna-roman-views --view 225 35 --blender
+node skills/topoforge/scripts/topoforge.mjs render examples/ravenna-roman/ravenna-roman-50m.tif --config examples/ravenna-roman/water.json --out outputs/ravenna-roman-views --view 45 35
+```
+
 ## Data and extent
 
 | File | How it was prepared |

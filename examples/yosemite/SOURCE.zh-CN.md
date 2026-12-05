@@ -36,6 +36,15 @@ node skills/topoforge/scripts/topoforge.mjs render examples/yosemite/yosemite-90
 node skills/topoforge/scripts/topoforge.mjs render examples/yosemite/yosemite-10m.tif --target-crs EPSG:32611 --resolution 30 --resampling average --z-factor 2 --long-edge 1600 --title-en "Yosemite Valley"
 ```
 
+## 视角对比
+
+两台相机的俯角均为 35°，光照固定在 315°/45°，地形采用 2 倍夸张和 2021 年水体掩膜。左图从西南看，右图从东北看。图库按相同画框和缩放比例展示两张纯图。[视角对比图](../../docs/images/yosemite-views.png)
+
+```bash
+node skills/topoforge/scripts/topoforge.mjs render examples/yosemite/yosemite-10m.tif --config examples/yosemite/water.json --out outputs/yosemite-views --view 225 35 --blender
+node skills/topoforge/scripts/topoforge.mjs render examples/yosemite/yosemite-10m.tif --config examples/yosemite/water.json --out outputs/yosemite-views --view 45 35
+```
+
 ## 数据许可
 
 10 米数据来自美国地质调查局 3D Elevation Program（3DEP），属于公有领域。[USGS 数据目录](https://data.usgs.gov/datacatalog/data/USGS%3A3a81321b-c153-416f-98b7-cc8e5f0e17c3)

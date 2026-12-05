@@ -12,6 +12,15 @@
 node skills/topoforge/scripts/topoforge.mjs render examples/ravenna-roman/ravenna-roman-50m.tif --config examples/ravenna-roman/water.json
 ```
 
+## 视角对比
+
+两台相机的方位相差 180°，俯角均为 35°。同一份罗马时期河道和潟湖掩膜贴在 3 倍夸张的地形上，太阳固定在 315°/45°。图库中两幅图使用同一画框和缩放比例。[视角对比图](../../docs/images/ravenna-roman-views.png)
+
+```bash
+node skills/topoforge/scripts/topoforge.mjs render examples/ravenna-roman/ravenna-roman-50m.tif --config examples/ravenna-roman/water.json --out outputs/ravenna-roman-views --view 225 35 --blender
+node skills/topoforge/scripts/topoforge.mjs render examples/ravenna-roman/ravenna-roman-50m.tif --config examples/ravenna-roman/water.json --out outputs/ravenna-roman-views --view 45 35
+```
+
 ## 数据与范围
 
 | 文件 | 制作方法 |

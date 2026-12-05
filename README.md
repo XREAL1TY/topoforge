@@ -4,7 +4,7 @@ English · [Simplified Chinese](README.zh-CN.md)
 
 TopoForge is an agent skill for turning a local DEM or a saved Blender terrain into a georeferenced map. It produces a clean map and an English-annotated edition in PNG, SVG or PDF. It can also export an editable Blender mesh and separate water or shadow layers.
 
-[Install](#install-with-vercel-skills) · [Run in a project](#run-in-a-project) · [Water maps](#water-maps) · [Map settings](skills/topoforge/references/map-settings.md) · [Blender](skills/topoforge/references/blender.md) · [DEM downloads](#dem-downloads)
+[Install](#install-with-vercel-skills) · [Run in a project](#run-in-a-project) · [Water maps](#water-maps) · [Camera views](#camera-views) · [Map settings](skills/topoforge/references/map-settings.md) · [Blender](skills/topoforge/references/blender.md) · [DEM downloads](#dem-downloads)
 
 ![Hukou Gorge shaded relief with an English map footer](docs/images/hukou.png)
 
@@ -71,7 +71,7 @@ node "$HOME/.agents/skills/topoforge/scripts/topoforge.mjs" render "topoforge/da
 | Node.js and npx | Used by the Vercel installer and the project launcher |
 | uv | Reads the installed skill's `pyproject.toml` and `uv.lock` in locked mode. The launcher directs dependency state to `~/.agents/skills/topoforge/.runtime/` |
 | Python and mapping libraries | uv can download Python 3.12 and installs NumPy, Rasterio, PyProj, Pillow, Matplotlib, fontTools and filelock. Projects with the same skill lock reuse the exact same environment, including offline |
-| Blender | Local executable used for `--blender` and `from-blend`. Set `--blender-exe` or `TOPOFORGE_BLENDER` for a nonstandard installation |
+| Blender | Local executable used for `--view`, `--blender` and `from-blend`. Set `--blender-exe` or `TOPOFORGE_BLENDER` for a nonstandard installation |
 | QGIS | Optional desktop application for viewing maps or running the project adapter |
 
 Code and assets in the installed bundle are read-only during a render. The dependency directory is writable. A changed lock selects a separate environment while sharing the download cache. If the Vercel installer replaces the entire skill directory during an update, the next `setup` or render rebuilds the shared environment once. The map files and render caches live in the user projects. [Install uv](https://docs.astral.sh/uv/getting-started/installation/) · [uv project environments](https://docs.astral.sh/uv/concepts/projects/config/#project-environment-path)
@@ -112,6 +112,18 @@ node skills/topoforge/scripts/topoforge.mjs render examples/yosemite/yosemite-10
 | <img src="docs/images/hukou-water.png" height="160" alt="Yellow River in blue through Hukou Gorge"> | <img src="docs/images/dabie.png" height="160" alt="Rivers and lakes on the Yangtze plain"> | <img src="docs/images/water-plains.png" height="160" alt="Alpine lakes before and after water tinting"> |
 
 </details>
+
+## Camera views
+
+Add `--view 225 35` to look from the southwest at 35° above the horizon, or `--view 45 35` for the opposite view. This uses local Blender with either a DEM or a saved TopoForge scene. The extra `view.png` and `view-preview.png` show the terrain from the chosen camera. Add `--blender` to a DEM render to save the framed model too. [Camera settings and formats](skills/topoforge/references/blender.md#choose-a-camera-view)
+
+**Yosemite Valley.** At 2× relief the valley walls hide different parts of the valley floor as the camera moves. Both panels use the same 10 m terrain and sun at 315°/45°. [Inputs and commands](examples/yosemite/SOURCE.md#camera-comparison)
+
+![Southwest and northeast orthographic views of Yosemite Valley](docs/images/yosemite-views.png)
+
+**Ravenna, c. 100 CE.** The Roman lagoon appears at the far edge in the southwest view and at the near edge in the northeast view. Both use the reconstructed water courses, the 50 m elevation grid and 3× relief. [Inputs and commands](examples/ravenna-roman/SOURCE.md#camera-comparison)
+
+![Roman-period rivers and lagoon seen from opposite sides of the Ravenna plain](docs/images/ravenna-roman-views.png)
 
 ## How the skill works
 
